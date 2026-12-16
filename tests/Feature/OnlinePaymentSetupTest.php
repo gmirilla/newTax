@@ -269,6 +269,18 @@ class OnlinePaymentSetupTest extends TestCase
         $this->assertNull(TenantPaymentGateway::withoutGlobalScope('tenant')->find($live->id));
     }
 
+    public function test_database_refuses_a_second_active_gateway(): void
+    {
+        $test = $this->saveKeys();
+        $live = $this->saveKeys([
+            'mode' => 'live', 'public_key' => 'pk_live_public1234', 'secret_key' => 'sk_live_secret5678',
+        ]);
+        $test->update(['is_active' => true]);
+
+        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
+        $live->update(['is_active' => true]);
+    }
+
     public function test_non_admins_cannot_view_or_change_keys(): void
     {
         foreach (['accountant', 'staff'] as $role) {

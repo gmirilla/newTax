@@ -9,6 +9,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // MySQL and MariaDB cannot roll back schema changes, so a failed run can
+        // leave this table half built. Clear it, but never if it holds data.
+        if (Schema::hasTable('tenant_payment_gateways') && DB::table('tenant_payment_gateways')->doesntExist()) {
+            Schema::drop('tenant_payment_gateways');
+        }
+
         Schema::create('tenant_payment_gateways', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
@@ -27,7 +33,16 @@ return new class extends Migration
         });
 
         // At most one active gateway per company, enforced by the database.
-        DB::statement('CREATE UNIQUE INDEX tenant_payment_gateways_one_active ON tenant_payment_gateways (tenant_id) WHERE is_active');
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            // No partial indexes here: index a column that is NULL unless active.
+            Schema::table('tenant_payment_gateways', function (Blueprint $table) {
+                $table->unsignedBigInteger('active_tenant_id')->nullable()
+                    ->virtualAs('if(is_active, tenant_id, null)')
+                    ->unique('tenant_payment_gateways_one_active');
+            });
+        } else {
+            DB::statement('CREATE UNIQUE INDEX tenant_payment_gateways_one_active ON tenant_payment_gateways (tenant_id) WHERE is_active');
+        }
 
         // Turn the feature on for paid plans.
         foreach (DB::table('plans')->where('price_monthly', '>', 0)->get(['id', 'limits']) as $plan) {
