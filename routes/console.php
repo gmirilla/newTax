@@ -59,6 +59,11 @@ Schedule::command('queue:check-worker-health')
     ->everyFiveMinutes()
     ->description('Alert by email if the queue worker appears down (or has recovered)');
 
+Schedule::call(fn () => \App\Models\ErrorEvent::where('bucket_at', '<', now()->subDays(config('metrics.error_retention_days')))->delete())
+    ->dailyAt('00:45')
+    ->name('metrics:prune-errors')
+    ->description('Delete old server error counts');
+
 // ─── Backups ──────────────────────────────────────────────────────────────────
 // Staggered: run → clean → monitor, 30 minutes apart to avoid overlap.
 // backup:run uses pg_dump which must be available on the server PATH.

@@ -57,6 +57,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Observers
         InventoryItem::observe(InventoryItemObserver::class);
+        \App\Models\Tenant::observe(\App\Observers\TenantSubscriptionObserver::class);
+
+        // The metrics bot token is superadmin-owned; it must not work on the general API.
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $isValid) => $isValid && $token->abilities !== [\App\Http\Middleware\MetricsTokenMiddleware::ABILITY]
+        );
 
         // Policies
         Gate::policy(Account::class, AccountPolicy::class);

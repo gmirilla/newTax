@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         api:      __DIR__ . '/../routes/api.php',
         commands: __DIR__ . '/../routes/console.php',
         health:   '/up',
+        then: function () {
+            require __DIR__ . '/../routes/internal.php';
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Register named route middleware aliases
@@ -47,5 +50,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'public_key',
             'certificate',
         ]);
+
+        // Count server errors for the superadmin metrics endpoint. Returns nothing, so
+        // normal logging still happens.
+        $exceptions->report(function (\Throwable $e) {
+            \App\Support\ErrorRecorder::record($e);
+        });
     })
     ->create();
