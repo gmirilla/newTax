@@ -47,7 +47,7 @@ class SuperAdminController extends Controller
                                     ->whereNotNull('subscription_expires_at')
                                     ->where('subscription_expires_at', '<', now()->subDays(7))
                                     ->count(),
-            'total_users'       => User::where('is_superadmin', false)->count(),
+            'total_users'       => User::where('is_superadmin', false)->where('is_system', false)->count(),
             'new_this_month'    => Tenant::whereMonth('created_at', now()->month)
                                     ->whereYear('created_at', now()->year)
                                     ->count(),

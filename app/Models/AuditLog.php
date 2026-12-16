@@ -61,11 +61,13 @@ class AuditLog extends Model
         Model $model,
         array $oldValues = [],
         array $newValues = [],
-        string $tags = ''
+        string $tags = '',
+        ?int $tenantId = null,
+        ?int $userId = null
     ): void {
         self::create([
-            'tenant_id'      => auth()->user()?->tenant_id,
-            'user_id'        => auth()->id(),
+            'tenant_id'      => $tenantId ?? auth()->user()?->tenant_id,
+            'user_id'        => $userId ?? auth()->id(),
             'event'          => $event,
             'auditable_type' => get_class($model),
             'auditable_id'   => $model->getKey(),

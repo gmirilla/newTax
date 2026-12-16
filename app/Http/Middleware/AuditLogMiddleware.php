@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\AuditLog;
+use App\Support\SensitiveData;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,7 +52,7 @@ class AuditLogMiddleware
                 'event'          => $event,
                 'auditable_type' => 'Http\\Request',
                 'auditable_id'   => 0,
-                'new_values'     => $this->sanitizeInput($request->all()),
+                'new_values'     => SensitiveData::mask($request->all()),
                 'ip_address'     => $request->ip(),
                 'user_agent'     => $request->userAgent(),
                 'url'            => $request->fullUrl(),
@@ -63,20 +64,6 @@ class AuditLogMiddleware
         }
 
         return $response;
-    }
-
-    private function sanitizeInput(array $input): array
-    {
-        // Remove sensitive fields from audit log
-        $sensitive = ['password', 'password_confirmation', 'token', 'bvn'];
-
-        foreach ($sensitive as $field) {
-            if (isset($input[$field])) {
-                $input[$field] = '[REDACTED]';
-            }
-        }
-
-        return $input;
     }
 
     private function extractTags(string $path): string

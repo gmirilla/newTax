@@ -5,6 +5,21 @@
 @section('content')
 <div class="max-w-4xl mx-auto space-y-4" x-data="{ showPayment: false, linkCopied: false }">
 
+    {{-- Online payments that took money but could not be applied --}}
+    @foreach(\App\Models\OnlinePayment::where('tenant_id', $invoice->tenant_id)->where('invoice_id', $invoice->id)->where('status', 'review')->whereNull('resolved_at')->get() as $unapplied)
+    <div class="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+        <p><strong>&#8358;{{ number_format($unapplied->amount, 2) }} was paid online but is not in your books.</strong>
+           {{ $unapplied->review_reason }} Reference {{ $unapplied->reference }}.</p>
+        @if(auth()->user()->isAdmin() && !session('superadmin_id'))
+        <form method="POST" action="{{ route('settings.online-payments.resolve', $unapplied) }}" class="mt-2"
+              onsubmit="return confirm('Have you refunded this payment or recorded it yourself?')">
+            @csrf
+            <button class="text-xs font-semibold underline">I have refunded or recorded it</button>
+        </form>
+        @endif
+    </div>
+    @endforeach
+
     {{-- Actions bar --}}
     <div class="flex items-center justify-between">
         <a href="{{ route('invoices.index') }}" class="text-sm text-gray-500 hover:text-gray-700">← Back to Invoices</a>

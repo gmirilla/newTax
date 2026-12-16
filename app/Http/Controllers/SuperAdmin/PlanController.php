@@ -146,6 +146,7 @@ class PlanController extends Controller
             'maintenance'        => $request->boolean('feature_maintenance'),
             'storefront'         => $request->boolean('feature_storefront'),
             'api_access'         => $request->boolean('feature_api_access'),
+            'online_payments'    => $request->boolean('feature_online_payments'),
         ];
     }
 }

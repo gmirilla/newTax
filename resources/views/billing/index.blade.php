@@ -13,6 +13,7 @@
             'firs'             => 'NRS e-Invoicing',
             'advanced_reports' => 'Advanced Reports',
             'api_access'       => 'API Access',
+            'online_payments'  => 'Online Payments',
             'inventory'        => 'Inventory Management',
             'manufacturing'    => 'Manufacturing',
             'maintenance'      => 'Maintenance',
@@ -285,6 +286,7 @@
                             'firs'             => 'NRS e-Invoicing',
                             'advanced_reports' => 'Advanced Reports',
                             'api_access'       => 'API Access',
+                            'online_payments'  => 'Online Payments',
                         ];
                     @endphp
                     @foreach($limitLines as $key => $label)

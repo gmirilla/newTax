@@ -41,6 +41,7 @@ class Plan extends Model
         'maintenance'        => false,
         'storefront'         => false,
         'api_access'         => false,
+        'online_payments'    => false,
     ];
 
     public function tenants(): HasMany

@@ -372,6 +372,15 @@
                                     <span class="text-xs bg-gray-100 text-gray-500 px-1 rounded">Admin</span>
                                 </a>
 
+                                @php $canPaymentsTopbar = $currentTenant->planAllows('online_payments'); @endphp
+                                <a href="{{ $canPaymentsTopbar ? route('settings.payments.index') : route('billing').'?upgrade_feature=online_payments' }}"
+                                   class="flex items-center gap-3 px-4 py-2.5 text-sm {{ $canPaymentsTopbar ? 'text-gray-700 hover:bg-gray-50' : 'text-gray-400 hover:bg-gray-50 opacity-70' }}">
+                                    <span>💳</span>
+                                    <span class="flex-1">Online Payments</span>
+                                    @if($canPaymentsTopbar)<span class="text-xs bg-gray-100 text-gray-500 px-1 rounded">Admin</span>
+                                    @else<span class="text-xs">🔒</span>@endif
+                                </a>
+
                                 @php $canFirsTopbar = $currentTenant->planAllows('firs'); @endphp
                                 <a href="{{ $canFirsTopbar ? route('settings.firs') : route('billing').'?upgrade_feature=firs' }}"
                                    class="flex items-center gap-3 px-4 py-2.5 text-sm {{ $canFirsTopbar ? 'text-gray-700 hover:bg-gray-50' : 'text-gray-400 hover:bg-gray-50 opacity-70' }}">

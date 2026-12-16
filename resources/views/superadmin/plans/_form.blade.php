@@ -169,6 +169,7 @@
                     'feature_maintenance'        => ['label' => 'Maintenance Module',   'desc' => 'Asset register, PM schedules, work orders, breakdowns'],
                     'feature_storefront'         => ['label' => 'Online Storefront',    'desc' => 'Public product catalog, guest checkout, order inbox'],
                     'feature_api_access'         => ['label' => 'API Access',           'desc' => 'Programmatic access via API keys (future)'],
+                    'feature_online_payments'    => ['label' => 'Online Payments',      'desc' => 'Connect a payment gateway to collect from customers'],
                 ];
                 $featureKeyMap = [
                     'feature_payroll'            => 'payroll',
@@ -180,6 +181,7 @@
                     'feature_maintenance'        => 'maintenance',
                     'feature_storefront'         => 'storefront',
                     'feature_api_access'         => 'api_access',
+                    'feature_online_payments'    => 'online_payments',
                 ];
             @endphp
             @foreach($featureList as $inputName => $meta)
