@@ -2,7 +2,7 @@
 
 ## Stack
 - Laravel 13, PHP 8.3
-- **Database: PostgreSQL** (production and local dev both run Postgres)
+- **Database: MariaDB 11.4 in production, PostgreSQL for local dev and tests**
 - Blade + Alpine.js + Tailwind CSS frontend
 - Paystack for payments (Nigerian market)
 
@@ -10,33 +10,37 @@
 
 ## Database Rules — CRITICAL
 
-The database is **PostgreSQL**. All raw SQL must be PostgreSQL-compatible.
+**Production is MariaDB 11.4. Local development and the test suite run PostgreSQL.** All SQL and every migration must work on **both**. Passing tests on PostgreSQL does not show that something works in production.
 
-### Forbidden — MySQL-only syntax
-| Do NOT use | Use instead |
-|---|---|
-| `CURDATE()` | `CURRENT_DATE` |
-| `NOW()` for date-only | `CURRENT_DATE` |
-| `IFNULL(a, b)` | `COALESCE(a, b)` |
-| `GROUP_CONCAT(...)` | `string_agg(..., ',')` or handle in PHP |
-| `RAND()` | `RANDOM()` |
-| `DATE_FORMAT(col, fmt)` | `TO_CHAR(col, fmt)` |
-| `DATEDIFF(a, b)` | `(a::date - b::date)` |
-| `LIMIT x, y` (offset shorthand) | `LIMIT x OFFSET y` |
+### Prefer Eloquent and the query builder
+They translate for each database. Only drop to `selectRaw` / `whereRaw` / `DB::statement` when there is no builder equivalent.
 
-### Prefer standard SQL over DB-specific extensions
-- Use `SUM(CASE WHEN condition THEN 1 ELSE 0 END)` for conditional counts — not `FILTER (WHERE ...)` even though Postgres supports it, since it confuses agents trained on MySQL examples.
-- Use `COALESCE(expr, 0)` for null-to-zero.
-- Use `CURRENT_DATE` / `CURRENT_TIMESTAMP` (standard SQL) not vendor aliases.
-
-### Prefer Eloquent over raw SQL
-Use query builder methods wherever possible. Only drop to `selectRaw` / `whereRaw` when Eloquent has no equivalent. When you must write raw SQL, re-read the table above before submitting.
-
-### Case-insensitive LIKE
-Use `ilike` (PostgreSQL) not `like` for case-insensitive string searches:
+### Case-insensitive search
+Never hard-code `ilike`; MariaDB does not have it. Use the `db_like()` helper (`app/helpers.php`):
 ```php
-->where('name', 'ilike', '%' . $search . '%')
+->where('name', db_like(), '%' . $search . '%')
 ```
+
+### Raw SQL: use only what both understand
+| Works on only one | Use instead |
+|---|---|
+| `ILIKE` | `db_like()` |
+| `IFNULL(a, b)` | `COALESCE(a, b)` |
+| `CURDATE()` | `CURRENT_DATE` |
+| `RAND()` / `RANDOM()` | `inRandomOrder()` |
+| `a::date`, `a::text` | `CAST(a AS date)`, or `whereDate()` |
+| `\|\|` to join strings | `CONCAT(a, b)` |
+| `GROUP_CONCAT` / `string_agg` | group in PHP |
+| `FILTER (WHERE ...)` | `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` |
+
+Date formatting and date arithmetic have no shared form (`TO_CHAR` / `DATE_FORMAT`). Group in PHP, or branch on `DB::getDriverName()` as `InventoryReportController` does.
+
+### Migrations
+- MariaDB **cannot roll back schema changes**. A failed migration leaves its earlier statements applied, so make it safe to run again.
+- Tables must be **InnoDB** (the default in `config/database.php`). MyISAM silently ignores transactions and foreign keys.
+- No partial indexes (`CREATE INDEX ... WHERE`) on MariaDB. Branch by driver; see the `tenant_payment_gateways` migration.
+- Changing an `enum` or check constraint needs a separate statement for each driver.
+- Test a migration that uses raw SQL, or changes existing tables, against a real MariaDB 11.4 (for example the `mariadb:11.4` Docker image) before deploying. MySQL is not a substitute: some existing migrations use MariaDB-only syntax.
 
 ---
 
