@@ -113,7 +113,10 @@
 
     @if($payments->isNotEmpty())
     <div class="bg-white rounded-lg shadow p-5">
-        <h2 class="text-sm font-semibold text-gray-900 mb-3">Recent online payments</h2>
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-gray-900">Recent online payments</h2>
+            <a href="{{ route('payouts.index') }}" class="text-xs text-green-700 hover:underline">Record payouts to your bank →</a>
+        </div>
         <table class="w-full text-sm">
             <tbody class="divide-y divide-gray-100">
                 @foreach($payments as $payment)

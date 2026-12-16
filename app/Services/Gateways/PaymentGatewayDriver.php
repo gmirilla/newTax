@@ -35,7 +35,7 @@ interface PaymentGatewayDriver
     /**
      * Ask the provider about a transaction.
      *
-     * @return array{status: 'success'|'failed'|'pending', amount_kobo: int, currency: string}|null null if it could not be asked
+     * @return array{status: 'success'|'failed'|'pending', amount_kobo: int, currency: string, fee_kobo: ?int}|null null if it could not be asked
      */
     public function verify(array $credentials, string $reference): ?array;
 

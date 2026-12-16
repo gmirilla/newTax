@@ -104,7 +104,7 @@ class TenantGatewayService
     }
 
     /** The ledger account holding money the gateway has collected but not yet paid out. */
-    private function clearingAccount(Tenant $tenant): Account
+    public function clearingAccount(Tenant $tenant): Account
     {
         $accounts = fn () => Account::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id);
 

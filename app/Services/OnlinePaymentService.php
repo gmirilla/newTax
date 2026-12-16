@@ -20,6 +20,7 @@ class OnlinePaymentService
     public function __construct(
         private readonly GatewayRegistry $registry,
         private readonly InvoiceService $invoices,
+        private readonly GatewayAccountingService $accounting,
     ) {}
 
     /**
@@ -187,7 +188,37 @@ class OnlinePaymentService
             'paid_at'            => $paidAt,
         ]);
 
-        return [$payment, true];
+        if (($result['fee_kobo'] ?? null) !== null) {
+            $this->bookFee($payment, $result['fee_kobo']);
+        }
+
+        return [$payment->refresh(), true];
+    }
+
+    /** Fill in the fee of a recorded payment that arrived without one. */
+    public function fetchFee(OnlinePayment $payment): void
+    {
+        $gateway = TenantPaymentGateway::withoutGlobalScope('tenant')->find($payment->gateway_id);
+
+        if (!$gateway || $payment->status !== OnlinePayment::PAID || $payment->fee !== null) {
+            return;
+        }
+
+        $result = $this->registry->get($gateway->provider)->verify($gateway->credentials, $payment->reference);
+
+        if ($result && $result['status'] === 'success' && ($result['fee_kobo'] ?? null) !== null) {
+            $this->bookFee($payment, $result['fee_kobo']);
+        }
+    }
+
+    /** A fee that cannot be booked must not undo the customer's payment; it is retried later. */
+    private function bookFee(OnlinePayment $payment, int $feeKobo): void
+    {
+        try {
+            $this->accounting->recordFee($payment, $feeKobo);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**
