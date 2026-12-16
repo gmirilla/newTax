@@ -91,6 +91,7 @@ class PaystackGateway implements PaymentGatewayDriver
             },
             'amount_kobo' => (int) $response->json('data.amount'),
             'currency'    => (string) $response->json('data.currency'),
+            'fee_kobo'    => is_numeric($response->json('data.fees')) ? (int) $response->json('data.fees') : null,
         ];
     }
 

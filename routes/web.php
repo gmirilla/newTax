@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\TenantPaymentGatewayController;
+use App\Http\Controllers\GatewayPayoutController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\PaystackWebhookController;
@@ -259,6 +260,13 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
 
     // ── Admin + Accountant ────────────────────────────────────────────────────
     Route::middleware('role:admin,accountant')->group(function () {
+
+        // Online payment payouts. The plan is checked in the controller.
+        Route::prefix('payouts')->name('payouts.')->group(function () {
+            Route::get('/', [GatewayPayoutController::class, 'index'])->name('index');
+            Route::post('/', [GatewayPayoutController::class, 'store'])->name('store');
+            Route::delete('/{payout}', [GatewayPayoutController::class, 'destroy'])->name('destroy');
+        });
 
         // Customers & Vendors quick-create
         Route::post('/customers/quick', [CustomerController::class, 'quickStore'])->name('customers.quick-store');

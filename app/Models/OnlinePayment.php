@@ -22,7 +22,7 @@ class OnlinePayment extends Model
     protected $fillable = [
         'tenant_id', 'invoice_id', 'gateway_id', 'provider', 'mode', 'reference', 'amount',
         'currency', 'payer_email', 'status', 'review_reason', 'invoice_payment_id',
-        'paid_at', 'resolved_at', 'resolved_by_user_id',
+        'paid_at', 'resolved_at', 'resolved_by_user_id', 'fee', 'fee_transaction_id', 'payout_id',
     ];
 
     protected function casts(): array
@@ -30,6 +30,7 @@ class OnlinePayment extends Model
         return [
             'tenant_id'   => 'integer',
             'amount'      => 'decimal:2',
+            'fee'         => 'decimal:2',
             'paid_at'     => 'datetime',
             'resolved_at' => 'datetime',
         ];
