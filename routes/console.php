@@ -20,6 +20,9 @@ Schedule::command('tax:generate-vat-returns')
     ->withoutOverlapping()
     ->description('Auto-generate VAT returns for all registered tenants');
 
+// Catches online payments whose webhook never arrived
+Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping();
+
 Schedule::command('invoices:mark-overdue')
     ->dailyAt('00:05')
     ->withoutOverlapping()

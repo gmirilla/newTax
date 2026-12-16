@@ -56,7 +56,8 @@ class BookkeepingService
                 'description'      => $data['description'],
                 'notes'            => $data['notes'] ?? null,
                 'status'           => 'posted',
-                'created_by'       => auth()->id(),
+                // Unattended postings (online payments) pass the system user explicitly.
+                'created_by'       => $data['created_by'] ?? auth()->id(),
             ]);
 
             foreach ($entries as $entry) {

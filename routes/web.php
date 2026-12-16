@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BankAccountController;
+use App\Http\Controllers\TenantPaymentGatewayController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\PaystackWebhookController;
 use App\Http\Controllers\CompanySettingsController;
@@ -98,7 +100,12 @@ Route::prefix('partner-invite')->name('partner-invite.')->middleware('throttle:2
 Route::prefix('inv')->name('invoice.public.')->group(function () {
     Route::get('/{token}',     [PublicInvoiceController::class, 'show'])->name('show')->whereUuid('token');
     Route::get('/{token}/pdf', [PublicInvoiceController::class, 'downloadPdf'])->name('pdf')->whereUuid('token');
+    Route::post('/{token}/pay', [PublicInvoiceController::class, 'pay'])->name('pay')->whereUuid('token')->middleware('throttle:10,1');
+    Route::get('/{token}/pay/callback', [PublicInvoiceController::class, 'payCallback'])->name('pay.callback')->whereUuid('token')->middleware('throttle:30,1');
 });
+
+// Payments made to a company's own gateway account. Authenticated by signature.
+Route::post('/webhooks/payments/{token}', [PaymentWebhookController::class, 'handle'])->name('webhooks.tenant-payments');
 
 // ─── Public quote view (no auth required) ─────────────────────────────────────
 Route::prefix('q')->name('quote.public.')->group(function () {
@@ -183,6 +190,22 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::get('/firs',             [FirsOnboardingController::class, 'showForm'])->name('firs')->middleware('plan:firs');
             Route::post('/firs',            [FirsOnboardingController::class, 'store'])->name('firs.store')->middleware('plan:firs');
             Route::post('/firs/deactivate', [FirsOnboardingController::class, 'deactivate'])->name('firs.deactivate')->middleware('plan:firs');
+
+            // Not plan-gated: a company that downgrades can still clear these.
+            Route::post('/online-payments/{payment}/resolve', [TenantPaymentGatewayController::class, 'resolve'])->name('online-payments.resolve');
+
+            // Online payment gateway keys
+            Route::middleware('plan:online_payments')->prefix('payments')->name('payments.')->group(function () {
+                Route::get('/', [TenantPaymentGatewayController::class, 'index'])->name('index');
+
+                Route::middleware('throttle:10,1')->group(function () {
+                    Route::post('/', [TenantPaymentGatewayController::class, 'store'])->name('store');
+                    Route::post('/{gateway}/test', [TenantPaymentGatewayController::class, 'test'])->name('test');
+                    Route::post('/{gateway}/activate', [TenantPaymentGatewayController::class, 'activate'])->name('activate');
+                    Route::post('/{gateway}/deactivate', [TenantPaymentGatewayController::class, 'deactivate'])->name('deactivate');
+                    Route::delete('/{gateway}', [TenantPaymentGatewayController::class, 'destroy'])->name('destroy');
+                });
+            });
 
             // Bank accounts
             Route::get('/bank-accounts',              [BankAccountController::class, 'index'])->name('bank-accounts.index');

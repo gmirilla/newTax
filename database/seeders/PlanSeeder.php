@@ -39,6 +39,7 @@ class PlanSeeder extends Seeder
                     'maintenance'        => false,
                     'storefront'         => false,
                     'api_access'         => false,
+                    'online_payments'    => false,
                 ],
             ],
             [
@@ -67,6 +68,7 @@ class PlanSeeder extends Seeder
                     'maintenance'        => false,
                     'storefront'         => false,
                     'api_access'         => false,
+                    'online_payments'    => true,
                 ],
             ],
             [
@@ -95,6 +97,7 @@ class PlanSeeder extends Seeder
                     'maintenance'        => true,
                     'storefront'         => true,
                     'api_access'         => false,
+                    'online_payments'    => true,
                 ],
             ],
             [
@@ -123,6 +126,7 @@ class PlanSeeder extends Seeder
                     'maintenance'        => true,
                     'storefront'         => true,
                     'api_access'         => true,
+                    'online_payments'    => true,
                 ],
             ],
         ];

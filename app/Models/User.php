@@ -11,7 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens {
+        createToken as protected issueApiToken;
+    }
+    use HasFactory, Notifiable;
+
+    /** The account that unattended online payments are recorded under. */
+    public const SYSTEM_ONLINE_PAYMENTS_EMAIL = 'online-payments@system.invalid';
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password',
@@ -31,7 +37,46 @@ class User extends Authenticatable implements MustVerifyEmail
             'tenant_id'         => 'integer',
             'module_access'     => 'array',
             'is_partner_proxy'  => 'boolean',
+            'is_system'         => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (self $user) {
+            if ($user->is_system) {
+                throw new \LogicException('System users cannot be deleted.');
+            }
+        });
+
+        static::updating(function (self $user) {
+            if ($user->getOriginal('is_system')
+                && $user->isDirty(['email', 'password', 'role', 'tenant_id', 'is_active', 'is_superadmin', 'is_system'])) {
+                throw new \LogicException('System users cannot be changed.');
+            }
+        });
+    }
+
+    public static function systemOnlinePayments(): self
+    {
+        return static::where('is_system', true)
+            ->where('email', self::SYSTEM_ONLINE_PAYMENTS_EMAIL)
+            ->firstOrFail();
+    }
+
+    /** An empty hash never matches, so a system user can never sign in with a password. */
+    public function getAuthPassword()
+    {
+        return $this->is_system ? '' : parent::getAuthPassword();
+    }
+
+    public function createToken(string $name, array $abilities = ['*'], ?\DateTimeInterface $expiresAt = null)
+    {
+        if ($this->is_system) {
+            throw new \LogicException('System users cannot hold API tokens.');
+        }
+
+        return $this->issueApiToken($name, $abilities, $expiresAt);
     }
 
     public const ROLE_ADMIN       = 'admin';
@@ -107,6 +152,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendPasswordResetNotification($token): void
     {
+        if ($this->is_system) {
+            return;
+        }
+
         $this->notify(new \App\Notifications\ResetPasswordNotification($token));
     }
 }

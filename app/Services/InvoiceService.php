@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicePayment;
 use App\Models\Tenant;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -85,14 +86,18 @@ class InvoiceService
      *
      * $paymentData must include 'payment_account_id' (the bank/cash GL account id).
      */
-    public function recordPayment(Invoice $invoice, array $paymentData): InvoicePayment
+    public function recordPayment(Invoice $invoice, array $paymentData, ?User $actor = null): InvoicePayment
     {
-        return DB::transaction(function () use ($invoice, $paymentData) {
+        // $actor is a separate argument so that request input can never choose who
+        // a payment is attributed to.
+        $actorId = $actor?->id ?? auth()->id();
+
+        return DB::transaction(function () use ($invoice, $paymentData, $actorId) {
             $invoice->load(['tenant', 'customer']);
 
             // Ensure revenue is recognised in the GL before settling AR
             if (! $invoice->transaction_id) {
-                $this->postRevenueJournal($invoice);
+                $this->postRevenueJournal($invoice, $actorId);
             }
 
             $payment = InvoicePayment::create([
@@ -103,7 +108,7 @@ class InvoiceService
                 'method'       => $paymentData['method'],
                 'reference'    => $paymentData['reference'] ?? null,
                 'notes'        => $paymentData['notes'] ?? null,
-                'recorded_by'  => auth()->id(),
+                'recorded_by'  => $actorId,
             ]);
 
             // Update invoice payment status
@@ -120,10 +125,10 @@ class InvoiceService
 
             // Post payment journal if a bank/cash account was selected
             if (! empty($paymentData['payment_account_id'])) {
-                $this->postPaymentJournal($invoice, $payment, (int) $paymentData['payment_account_id']);
+                $this->postPaymentJournal($invoice, $payment, (int) $paymentData['payment_account_id'], $actorId);
             }
 
-            AuditLog::record('payment_recorded', $invoice, [], $paymentData, 'invoice,payment');
+            AuditLog::record('payment_recorded', $invoice, [], $paymentData, 'invoice,payment', $invoice->tenant_id, $actorId);
 
             return $payment;
         });
@@ -143,7 +148,7 @@ class InvoiceService
      * Safe to call multiple times — skips if already journalised.
      * Also skips silently if required accounts are not in the chart of accounts.
      */
-    public function postRevenueJournal(Invoice $invoice): void
+    public function postRevenueJournal(Invoice $invoice, ?int $actorId = null): void
     {
         if ($invoice->transaction_id) {
             return;
@@ -210,6 +215,7 @@ class InvoiceService
             'type'             => 'sale',
             'description'      => "Invoice issued: {$invoice->invoice_number} — {$invoice->customer->name}",
             'reference'        => $invoice->invoice_number,
+            'created_by'       => $actorId,
         ], $entries);
 
         $invoice->update(['transaction_id' => $transaction->id]);
@@ -221,7 +227,7 @@ class InvoiceService
      *   DR  Bank / Cash (payment_account_id)   amount
      *   CR  Accounts Receivable (1100)          amount
      */
-    private function postPaymentJournal(Invoice $invoice, InvoicePayment $payment, int $bankAccountId): void
+    private function postPaymentJournal(Invoice $invoice, InvoicePayment $payment, int $bankAccountId, ?int $actorId = null): void
     {
         $tenant    = $invoice->tenant;
         $arAccount = Account::where('tenant_id', $tenant->id)->where('code', '1100')->first();
@@ -235,6 +241,7 @@ class InvoiceService
             'type'             => 'receipt',
             'description'      => "Payment received: {$invoice->invoice_number}" . ($invoice->customer ? " — {$invoice->customer->name}" : ''),
             'reference'        => 'REC-' . $invoice->invoice_number . '-' . $payment->id,
+            'created_by'       => $actorId,
         ], [
             [
                 'account_id'  => $bankAccountId,

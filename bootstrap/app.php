@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'webhooks/paystack',
+            'webhooks/payments/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

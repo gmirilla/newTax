@@ -32,6 +32,46 @@
         </a>
     </div>
 
+    @if(session('success'))
+        <div class="no-print mb-4 rounded-md bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">{{ session('success') }}</div>
+    @endif
+    @if(session('error'))
+        <div class="no-print mb-4 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="no-print mb-4 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{{ $errors->first() }}</div>
+    @endif
+
+    {{-- How to pay --}}
+    @if((float) $invoice->balance_due > 0 && ($gateway || $bank))
+    <div class="no-print bg-white rounded-xl shadow p-5 mb-5 space-y-4">
+        @if($gateway)
+        <form method="POST" action="{{ route('invoice.public.pay', $invoice->public_token) }}" class="flex flex-wrap items-center gap-3">
+            @csrf
+            @unless(filter_var($invoice->customer->email, FILTER_VALIDATE_EMAIL))
+                <input type="email" name="email" value="{{ old('email') }}" required placeholder="Your email for the receipt"
+                       class="border border-gray-300 rounded-md px-3 py-2 text-sm">
+            @endunless
+            <button class="px-5 py-2.5 bg-green-600 text-white text-sm font-semibold rounded-md hover:bg-green-700">
+                Pay &#8358;{{ number_format($invoice->balance_due, 2) }} now
+            </button>
+            @if($gateway->mode === 'test')
+                <span class="text-xs font-semibold text-amber-700">Test mode: only you can see this button. No money moves.</span>
+            @endif
+        </form>
+        @endif
+
+        @if($bank)
+        <div class="text-sm text-gray-600">
+            <div class="text-xs font-bold uppercase text-gray-400 tracking-widest mb-1">{{ $gateway ? 'Or pay by bank transfer' : 'Pay by bank transfer' }}</div>
+            <div>Bank: {{ $bank->bank_name ?: $bank->name }}</div>
+            <div>Account number: <strong>{{ $bank->account_number }}</strong></div>
+            <div class="text-xs text-gray-500 mt-1">Use {{ $invoice->invoice_number }} as your payment reference.</div>
+        </div>
+        @endif
+    </div>
+    @endif
+
     {{-- Invoice card --}}
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
 

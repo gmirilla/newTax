@@ -41,7 +41,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'tenant'])->group(function () {
 
         $user = \App\Models\User::where('email', $request->email)->first();
 
-        if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+        if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->getAuthPassword())) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
