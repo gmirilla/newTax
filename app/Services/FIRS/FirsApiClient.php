@@ -64,7 +64,14 @@ class FirsApiClient
         try {
             $response = Http::withHeaders($this->buildHeaders($payload))
                 ->timeout(config('services.firs.timeout', 30))
-                ->retry(config('services.firs.retries', 2), 1000)
+                // Retry network failures and NRS outages only: a 4xx will not get better.
+                ->retry(
+                    config('services.firs.retries', 2),
+                    1000,
+                    fn ($e) => $e instanceof ConnectionException
+                        || ($e instanceof RequestException && $e->response->serverError()),
+                    throw: false,
+                )
                 ->post($this->baseUrl . $endpoint, $payload);
 
             $responseStatus = $response->status();
@@ -84,9 +91,10 @@ class FirsApiClient
             return $responseBody;
 
         } catch (RequestException $e) {
-            // HTTP 4xx/5xx — response already logged above
-            $msg = $responseBody['message'] ?? $responseBody['error'] ?? "NRS API error on {$endpoint}";
-            throw new RuntimeException("[FIRS] {$msg} (HTTP {$responseStatus})", $responseStatus, $e);
+            // HTTP 4xx/5xx — the response was logged above
+            $msg = $responseBody['message'] ?? $responseBody['error'] ?? null;
+            $msg = is_string($msg) && $msg !== '' ? $msg : "NRS API error on {$endpoint}";
+            throw new RuntimeException("[FIRS] {$msg} (HTTP {$responseStatus})", (int) $responseStatus, $e);
 
         } catch (ConnectionException $e) {
             // Network-level failure — log without response

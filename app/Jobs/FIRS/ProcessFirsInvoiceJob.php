@@ -14,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -33,6 +34,12 @@ class ProcessFirsInvoiceJob implements ShouldQueue
     public int $tries   = 3;
     public int $timeout = 120;
 
+    /** Seconds to wait before the second and third attempts. */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
     public function __construct(
         public readonly Invoice $invoice
     ) {}
@@ -41,9 +48,17 @@ class ProcessFirsInvoiceJob implements ShouldQueue
         IrnService       $irnService,
         UblPayloadBuilder $ublBuilder,
     ): void {
-        $invoice    = $this->invoice->fresh(['tenant', 'customer', 'items']);
-        $credential = TenantFirsCredential::forTenant($invoice->tenant_id);
-        $client     = new FirsApiClient($credential);
+        $invoice = $this->invoice->fresh(['tenant', 'customer', 'items']);
+
+        try {
+            $credential = TenantFirsCredential::forTenant($invoice->tenant_id);
+        } catch (RuntimeException $e) {
+            $this->failPermanently($e); // retrying will not create credentials
+
+            return;
+        }
+
+        $client = new FirsApiClient($credential);
 
         // ── Get or create submission record ───────────────────────────────────
         $submission = InvoiceFirsSubmission::firstOrCreate(
@@ -56,30 +71,46 @@ class ProcessFirsInvoiceJob implements ShouldQueue
             return;
         }
 
+        $submission->restartIfInterrupted();
         $submission->incrementAttempts();
 
-        // ── Step 1: Generate / reuse IRN ──────────────────────────────────────
-        $irn = $submission->irn ?? $irnService->generate($invoice);
-        if (! $submission->irn) {
-            $submission->update(['irn' => $irn]);
+        try {
+            // ── Step 1: Generate / reuse IRN ──────────────────────────────────
+            $irn = $submission->irn ?? $irnService->generate($invoice);
+            if (! $submission->irn) {
+                $submission->update(['irn' => $irn]);
+            }
+
+            // ── Step 2: Build UBL payload ─────────────────────────────────────
+            $payload = $ublBuilder->build($invoice, $irn);
+
+            // ── Step 3: Validate ──────────────────────────────────────────────
+            $this->transitionInvoice($invoice, 'validating');
+            $submission->transitionTo('validating');
+
+            $client->validateInvoice($payload);
+
+            $submission->transitionTo('validated');
+
+            // ── Step 4: Sign ──────────────────────────────────────────────────
+            $this->transitionInvoice($invoice, 'signing');
+            $submission->transitionTo('signing');
+
+            $signResponse = $client->signInvoice($payload);
+        } catch (\DomainException $e) {
+            $this->failPermanently($e); // a data problem on our side
+
+            return;
+        } catch (RuntimeException $e) {
+            // NRS refused the invoice (4xx other than "slow down"): sending it again changes nothing.
+            if ($this->isRejection($e)) {
+                $this->failPermanently($e);
+
+                return;
+            }
+
+            throw $e;
         }
-
-        // ── Step 2: Build UBL payload ─────────────────────────────────────────
-        $payload = $ublBuilder->build($invoice, $irn);
-
-        // ── Step 3: Validate ──────────────────────────────────────────────────
-        $this->transitionInvoice($invoice, 'validating');
-        $submission->transitionTo('validating');
-
-        $client->validateInvoice($payload);
-
-        $submission->transitionTo('validated');
-
-        // ── Step 4: Sign ──────────────────────────────────────────────────────
-        $this->transitionInvoice($invoice, 'signing');
-        $submission->transitionTo('signing');
-
-        $signResponse = $client->signInvoice($payload);
 
         // ── Step 5: Persist FIRS-issued values ────────────────────────────────
         $submission->update([
@@ -105,7 +136,11 @@ class ProcessFirsInvoiceJob implements ShouldQueue
         $submission = InvoiceFirsSubmission::where('invoice_id', $invoice->id)->first();
 
         if ($submission && ! in_array($submission->status, ['signed'], true)) {
-            $submission->update(['status' => 'failed']);
+            // The reason is kept so a person can see why, without digging through logs.
+            $submission->update([
+                'status'        => 'failed',
+                'firs_response' => ['error' => $exception->getMessage()],
+            ]);
         }
 
         $previousStatus = $invoice->firs_status;
@@ -117,6 +152,20 @@ class ProcessFirsInvoiceJob implements ShouldQueue
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /** NRS answered with a client error that retrying cannot fix (timeouts and rate limits excepted). */
+    private function isRejection(RuntimeException $e): bool
+    {
+        $status = $e->getCode();
+
+        return $status >= 400 && $status < 500 && ! in_array($status, [408, 429], true);
+    }
+
+    /** Stop now and mark the invoice failed, without using the remaining attempts. */
+    private function failPermanently(Throwable $e): void
+    {
+        $this->job ? $this->fail($e) : $this->failed($e);
+    }
 
     /**
      * Update invoice.firs_status with a forward-only guard.

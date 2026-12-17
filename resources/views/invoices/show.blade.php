@@ -41,7 +41,7 @@
             </button>
             @endif
             {{-- NRS submission button --}}
-            @if(in_array($invoice->status, ['sent', 'paid']) && $invoice->firs_status !== 'signed')
+            @if($invoice->canSubmitToFirs() && $invoice->firs_status !== 'signed')
             <form method="POST" action="{{ route('invoices.submit-firs', $invoice) }}">
                 @csrf
                 @php
@@ -81,6 +81,28 @@
                class="px-4 py-1.5 bg-gray-700 text-white text-sm rounded-md hover:bg-gray-800">Download PDF</a>
         </div>
     </div>
+
+    {{-- NRS e-invoice details --}}
+    @php $nrs = $invoice->firsSubmission; @endphp
+    @if($nrs && $invoice->firs_status === 'signed')
+    <div class="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 flex gap-4 items-start" data-testid="nrs-panel">
+        @if($qr = $nrs->qrImageSrc())
+            <img src="{{ $qr }}" alt="NRS QR code" class="w-28 h-28 bg-white p-1 border rounded">
+        @endif
+        <dl class="text-sm space-y-1 min-w-0">
+            <div class="font-semibold text-green-800">Signed by NRS</div>
+            @if($nrs->irn)<div><dt class="inline text-gray-500">NRS reference (IRN):</dt> <dd class="inline font-mono break-all">{{ $nrs->irn }}</dd></div>@endif
+            @if($nrs->csid)<div><dt class="inline text-gray-500">Signature (CSID):</dt> <dd class="inline font-mono break-all">{{ $nrs->csid }}</dd></div>@endif
+        </dl>
+    </div>
+    @elseif($nrs && $invoice->firs_status === 'failed')
+    <div class="mt-4 bg-red-50 border border-red-200 rounded-lg p-4 text-sm" data-testid="nrs-failure">
+        <div class="font-semibold text-red-800">NRS submission failed</div>
+        <div class="text-red-700 mt-1">{{ $nrs->failureReason() }}</div>
+        @if($nrs->irn)<div class="text-gray-600 mt-1">Reference: <span class="font-mono">{{ $nrs->irn }}</span></div>@endif
+        <div class="text-gray-500 text-xs mt-1">Attempts: {{ $nrs->attempts }}. Use "Retry NRS" above once the problem is fixed.</div>
+    </div>
+    @endif
 
     {{-- Record Payment Modal --}}
     <div x-show="showPayment" x-cloak

@@ -306,6 +306,20 @@
 
     {{-- ─── Footer ──────────────────────────────────────────────────────────── --}}
     <hr class="divider-light">
+    @php $nrs = ($invoice instanceof \App\Models\Invoice && $invoice->firs_status === 'signed') ? $invoice->firsSubmission : null; @endphp
+    @if($nrs)
+    <table style="width:100%; margin-top:12px; font-size:10px;"><tr>
+        @if($qr = $nrs->qrImageSrc())
+        <td style="width:90px;"><img src="{{ $qr }}" style="width:80px; height:80px;"></td>
+        @endif
+        <td style="vertical-align:top;">
+            <strong>NRS e-invoice</strong><br>
+            @if($nrs->irn)Reference (IRN): {{ $nrs->irn }}<br>@endif
+            @if($nrs->csid)Signature (CSID): {{ $nrs->csid }}@endif
+        </td>
+    </tr></table>
+    @endif
+
     <div class="footer">
         <p>
             <span class="footer-accent">{{ $invoice->tenant->name }}</span> |
