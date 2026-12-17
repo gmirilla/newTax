@@ -5,6 +5,19 @@
 @endphp
 
 @section('title', $service->name . ' — ' . $tenant->name)
+@section('meta_description', $service->description ?: ($service->name . ' from ' . $tenant->name))
+@push('structured_data')
+<script type="application/ld+json">
+{!! json_encode(array_filter([
+    '@context' => 'https://schema.org',
+    '@type' => 'Service',
+    'name' => $service->name,
+    'description' => \Illuminate\Support\Str::limit(strip_tags((string) $service->description), 300) ?: null,
+    'provider' => ['@type' => 'Organization', 'name' => $tenant->name],
+    'offers' => ['@type' => 'Offer', 'priceCurrency' => 'NGN', 'price' => number_format((float) $service->price, 2, '.', '')],
+]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+</script>
+@endpush
 
 @section('content')
 

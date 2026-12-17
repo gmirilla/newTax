@@ -39,6 +39,19 @@
             ];
             @endphp
 
+            @push('structured_data')
+            <script type="application/ld+json">
+            {!! json_encode([
+                '@context' => 'https://schema.org',
+                '@type' => 'FAQPage',
+                'mainEntity' => collect($faqs)->map(fn ($f) => [
+                    '@type' => 'Question', 'name' => $f[0],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
+                ])->all(),
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+            </script>
+            @endpush
+
             @foreach($faqs as $i => [$question, $answer])
             <div class="border border-slate-100 rounded-xl overflow-hidden">
                 <button @click="open = (open === {{ $i }}) ? null : {{ $i }}"

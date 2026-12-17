@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'storefront.enabled' => EnsureStorefrontEnabled::class,
         ]);
 
-        $middleware->web(append: [CaptureUtmParams::class]);
+        $middleware->web(append: [CaptureUtmParams::class, \App\Http\Middleware\NoIndexPrivatePages::class]);
 
         // Apply CSRF protection to web routes
         $middleware->validateCsrfTokens(except: [

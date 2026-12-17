@@ -1,6 +1,7 @@
 @extends('storefront.layout')
 
 @section('title', 'Order ' . $order->order_number . ' — ' . $tenant->name)
+@section('robots', 'noindex, nofollow')
 
 @section('content')
 

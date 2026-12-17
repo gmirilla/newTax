@@ -5,6 +5,28 @@
 @endphp
 
 @section('title', $product->item->name . ' — ' . $tenant->name)
+@section('meta_description', $product->description() ?: ($product->item->name . ' from ' . $tenant->name))
+@section('og_type', 'product')
+@if($product->images->isNotEmpty())
+@section('og_image', url(Storage::url($product->images->first()->image_path)))
+@endif
+@push('structured_data')
+<script type="application/ld+json">
+{!! json_encode(array_filter([
+    '@context' => 'https://schema.org',
+    '@type' => 'Product',
+    'name' => $product->item->name,
+    'description' => \Illuminate\Support\Str::limit(strip_tags($product->description()), 300) ?: null,
+    'image' => $product->images->isNotEmpty() ? url(Storage::url($product->images->first()->image_path)) : null,
+    'offers' => [
+        '@type' => 'Offer',
+        'priceCurrency' => 'NGN',
+        'price' => number_format((float) $product->item->selling_price, 2, '.', ''),
+        'url' => url()->current(),
+    ],
+]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+</script>
+@endpush
 
 @section('content')
 

@@ -8,6 +8,7 @@
     <meta name="keywords" content="accounting software Nigeria, tax compliance software Nigeria, VAT automation Nigeria, SME accounting platform, Nigerian payroll software, NRS compliance">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="{{ url()->current() }}">
+    <meta name="theme-color" content="#0A1A2F">
 
     {{-- Open Graph --}}
     <meta property="og:type" content="website">
@@ -15,42 +16,43 @@
     <meta property="og:description" content="@yield('meta_description', 'Cloud-based accounting and tax compliance platform built for Nigerian SMEs.')">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:site_name" content="AccountTaxNG">
+    <meta property="og:locale" content="en_NG">
+    <meta property="og:image" content="{{ asset('images/marketing/dashboard-mockup.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('title', 'AccountTaxNG — Accounting & Tax Compliance for Nigerian SMEs')">
+    <meta name="twitter:description" content="@yield('meta_description', 'Cloud-based accounting and tax compliance platform built for Nigerian SMEs.')">
+    <meta name="twitter:image" content="{{ asset('images/marketing/dashboard-mockup.png') }}">
+
+    {{-- Structured data --}}
+    <script type="application/ld+json">
+    {!! json_encode([
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                'name'  => 'AccountTaxNG',
+                'url'   => url('/'),
+                'logo'  => asset('images/logo/logo.png'),
+                'parentOrganization' => ['@type' => 'Organization', 'name' => 'Bytestream Technologies'],
+            ],
+            [
+                '@type' => 'SoftwareApplication',
+                'name'  => 'AccountTaxNG',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'url'   => url('/'),
+                'description' => 'Cloud accounting and tax compliance software for Nigerian SMEs: VAT, WHT, PAYE, invoicing and payroll.',
+            ],
+        ],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+    </script>
+    @stack('structured_data')
 
     {{-- Fonts — self-hosted (see public/fonts/fonts.css); no request to Google on this page --}}
     <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
 
-    {{-- Tailwind CSS --}}
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                colors: {
-                    brand: {
-                        dark:       '#0A1A2F',
-                        gold:       '#D4AF37',
-                        'gold-lt':  '#E8C84A',
-                        'gold-dk':  '#B8960F',
-                        bg:         '#F5F7FA',
-                    }
-                },
-                fontFamily: {
-                    sans:    ['Inter', 'system-ui', 'sans-serif'],
-                    display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
-                },
-                animation: {
-                    'fade-up': 'fadeUp 0.6s ease-out forwards',
-                },
-                keyframes: {
-                    fadeUp: {
-                        '0%':   { opacity: '0', transform: 'translateY(20px)' },
-                        '100%': { opacity: '1', transform: 'translateY(0)' },
-                    },
-                },
-            }
-        }
-    }
-    </script>
+    {{-- Tailwind CSS: prebuilt (npm run build:public) --}}
+    <link rel="stylesheet" href="{{ asset('css/public.css') }}?v={{ @filemtime(public_path('css/public.css')) }}">
 
     {{-- Alpine.js (collapse plugin must load before Alpine) --}}
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
