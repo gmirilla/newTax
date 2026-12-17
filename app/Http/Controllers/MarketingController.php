@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Plan;
+use App\Services\PayeService;
 use Illuminate\Http\Request;
 
 class MarketingController extends Controller
@@ -51,6 +52,27 @@ class MarketingController extends Controller
     public function contact()
     {
         return view('marketing.contact');
+    }
+
+    public function guides()
+    {
+        return view('marketing.guides.index');
+    }
+
+    public function guideVat()
+    {
+        return view('marketing.guides.vat');
+    }
+
+    public function guideWht()
+    {
+        return view('marketing.guides.wht');
+    }
+
+    public function guidePaye()
+    {
+        // Same bands the payroll engine uses, so the calculator cannot drift from it.
+        return view('marketing.guides.paye', ['bands' => PayeService::TAX_BANDS]);
     }
 
     public function privacy()

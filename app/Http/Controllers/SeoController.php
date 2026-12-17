@@ -39,7 +39,7 @@ class SeoController extends Controller
     {
         $urls = [];
 
-        foreach (['home', 'marketing.features', 'marketing.pricing', 'marketing.about', 'marketing.faq', 'marketing.tax-rules', 'marketing.contact', 'marketing.privacy', 'marketing.terms'] as $name) {
+        foreach (['home', 'marketing.features', 'marketing.pricing', 'marketing.about', 'marketing.faq', 'marketing.tax-rules', 'marketing.contact', 'marketing.guides', 'marketing.guide.paye', 'marketing.guide.vat', 'marketing.guide.wht', 'marketing.privacy', 'marketing.terms'] as $name) {
             $urls[] = ['loc' => route($name), 'priority' => $name === 'home' ? '1.0' : '0.7'];
         }
 
