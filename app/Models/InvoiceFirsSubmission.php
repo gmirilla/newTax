@@ -54,6 +54,49 @@ class InvoiceFirsSubmission extends Model
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    /**
+     * Human-readable reason for a failed submission, or null.
+     */
+    public function failureReason(): ?string
+    {
+        if ($this->status !== 'failed') {
+            return null;
+        }
+
+        $r = $this->firs_response;
+        $msg = is_array($r) ? ($r['error'] ?? $r['message'] ?? null) : null;
+
+        return is_string($msg) && $msg !== '' ? $msg : 'NRS did not accept this invoice. Please try again.';
+    }
+
+    /**
+     * An <img>-ready data URI for the QR code, or null when none was returned.
+     * If NRS sent a ready-made image it is used as is; otherwise the returned
+     * text is encoded into a QR code (SVG).
+     */
+    public function qrImageSrc(): ?string
+    {
+        $data = trim((string) $this->qr_code_data);
+        if ($data === '') {
+            return null;
+        }
+
+        if (preg_match('#^data:image/(png|jpeg|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$#', $data)) {
+            return $data;
+        }
+
+        try {
+            $svg = (new \BaconQrCode\Writer(new \BaconQrCode\Renderer\ImageRenderer(
+                new \BaconQrCode\Renderer\RendererStyle\RendererStyle(200, 1),
+                new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
+            )))->writeString($data);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
     public function canTransitionTo(string $newStatus): bool
     {
         return in_array($newStatus, self::TRANSITIONS[$this->status] ?? [], true);
@@ -71,6 +114,17 @@ class InvoiceFirsSubmission extends Model
             'status'           => $newStatus,
             'last_attempted_at' => now(),
         ]);
+    }
+
+    /**
+     * A new attempt after one that stopped part-way (a timeout, an NRS outage)
+     * starts the pipeline again. Finished submissions are left alone.
+     */
+    public function restartIfInterrupted(): void
+    {
+        if (in_array($this->status, ['validating', 'validated', 'signing'], true)) {
+            $this->update(['status' => 'pending']);
+        }
     }
 
     public function incrementAttempts(): void

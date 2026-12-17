@@ -20,13 +20,19 @@ class IrnService
      *
      * @param  Invoice  $invoice  Must have tenant loaded (eager or lazy).
      * @return string             e.g. "1234567890-INV-2026-0001-20260115"
+     * @throws \DomainException    if the company has no TIN
      */
     public function generate(Invoice $invoice): string
     {
         $invoice->loadMissing('tenant');
 
-        $tin          = $this->normaliseTin($invoice->tenant->tax_id ?? 'NOTFOUND');
-        $invoiceNum   = strtoupper(preg_replace('/[^A-Z0-9\-]/', '', $invoice->invoice_number));
+        $tin = $this->normaliseTin((string) $invoice->tenant->tin);
+
+        if ($tin === '') {
+            throw new \DomainException('Your company has no Tax Identification Number (TIN). Add it under Settings → Company before submitting to NRS.');
+        }
+
+        $invoiceNum   = preg_replace('/[^A-Z0-9\-]/', '', strtoupper($invoice->invoice_number));
         $dateStamp    = $invoice->invoice_date->format('Ymd');
 
         return "{$tin}-{$invoiceNum}-{$dateStamp}";

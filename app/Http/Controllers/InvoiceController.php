@@ -150,7 +150,7 @@ class InvoiceController extends Controller
     {
         $this->authorize('view', $invoice);
 
-        $invoice->load(['customer', 'items', 'payments', 'creator', 'tenant']);
+        $invoice->load(['customer', 'items', 'payments', 'creator', 'tenant', 'firsSubmission']);
 
         $bankAccounts = Account::where('tenant_id', $invoice->tenant_id)
             ->where('type', 'asset')
@@ -344,15 +344,19 @@ class InvoiceController extends Controller
     /**
      * Submit an invoice to NRS for e-Invoicing validation and signing.
      *
-     * Only invoices with status 'sent' or 'paid' may be submitted.
+     * Only issued invoices (sent, partial, overdue or paid) may be submitted.
      * If a previous submission failed the job is re-queued (retry flow).
      */
     public function submitToFirs(Invoice $invoice): RedirectResponse
     {
         $this->authorize('update', $invoice);
 
-        if (! in_array($invoice->status, ['sent', 'paid'], true)) {
-            return back()->with('error', 'Only sent or paid invoices can be submitted to FIRS.');
+        if (! $invoice->canSubmitToFirs()) {
+            return back()->with('error', 'Only issued invoices (sent, part-paid, overdue or paid) can be submitted to NRS.');
+        }
+
+        if (blank($invoice->tenant->tin)) {
+            return back()->with('error', 'Your company has no Tax Identification Number (TIN). Add it under Settings → Company before submitting to NRS.');
         }
 
         if ($invoice->firs_status === 'signed') {

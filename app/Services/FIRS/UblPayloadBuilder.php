@@ -80,6 +80,9 @@ class UblPayloadBuilder
                 'TaxExclusiveAmount'   => $invoice->discount_type !== null ? $net : $subtotal,
                 'TaxInclusiveAmount'   => (float) (($invoice->discount_type !== null ? $net : $subtotal) + $invoice->vat_amount),
                 'AllowanceTotalAmount' => (float) $invoice->discount_amount,
+                // Withholding tax the customer keeps back is treated as already paid
+                // to the tax authority, so Payable = Tax-inclusive - Prepaid.
+                'PrepaidAmount'        => (float) $invoice->wht_amount,
                 'PayableAmount'        => (float) $invoice->total_amount,
             ],
 
@@ -96,7 +99,7 @@ class UblPayloadBuilder
 
         return [
             'Party' => [
-                'PartyName'               => [['Name' => $tenant->company_name]],
+                'PartyName'               => [['Name' => $tenant->name]],
                 'PostalAddress'           => [
                     'StreetName'  => $tenant->address ?? '',
                     'CityName'    => $tenant->city ?? '',
@@ -104,12 +107,12 @@ class UblPayloadBuilder
                 ],
                 'PartyTaxScheme'          => [
                     [
-                        'CompanyID' => $tenant->tax_id ?? '',
+                        'CompanyID' => $tenant->tin ?? '',
                         'TaxScheme' => ['ID' => 'VAT'],
                     ],
                 ],
                 'PartyLegalEntity'        => [
-                    ['RegistrationName' => $tenant->company_name],
+                    ['RegistrationName' => $tenant->name],
                 ],
                 'Contact'                 => [
                     'ElectronicMail' => $tenant->email ?? '',
@@ -132,7 +135,7 @@ class UblPayloadBuilder
                 ],
                 'PartyTaxScheme'   => [
                     [
-                        'CompanyID' => $customer->tax_id ?? '',
+                        'CompanyID' => $customer->tin ?? '',
                         'TaxScheme' => ['ID' => 'VAT'],
                     ],
                 ],

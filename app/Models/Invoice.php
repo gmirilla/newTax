@@ -43,6 +43,14 @@ class Invoice extends Model
 
     public const VAT_RATE = 7.5; // Nigerian VAT rate 7.5%
 
+    /** Issued invoices NRS should hear about, whatever their payment state. */
+    public const FIRS_SUBMITTABLE = ['sent', 'partial', 'overdue', 'paid'];
+
+    public function canSubmitToFirs(): bool
+    {
+        return in_array($this->status, self::FIRS_SUBMITTABLE, true);
+    }
+
     protected static function booted(): void
     {
         static::creating(function (Invoice $invoice) {
