@@ -76,4 +76,31 @@ class SeoTest extends TestCase
 
         $this->get(route('storefront.index', $t->slug))->assertStatus(503)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
+
+    public function test_guide_pages_render_indexable_with_article_data(): void
+    {
+        foreach (['marketing.guides', 'marketing.guide.vat', 'marketing.guide.wht', 'marketing.guide.paye'] as $name) {
+            $res = $this->get(route($name))->assertOk();
+            $res->assertHeaderMissing('X-Robots-Tag')->assertSee('rel="canonical"', false);
+        }
+
+        $this->get(route('marketing.guide.vat'))->assertSee('"@type":"Article"', false)->assertSee('7.5%', false)->assertSee('21st', false);
+    }
+
+    public function test_paye_calculator_uses_the_payroll_engine_bands(): void
+    {
+        $html = $this->get(route('marketing.guide.paye'))->assertOk()->getContent();
+        $html = html_entity_decode($html);
+
+        foreach (\App\Services\PayeService::TAX_BANDS as $band) {
+            $this->assertStringContainsString('rate\u0022:' . $band['rate'], $html);
+        }
+        $this->assertStringContainsString('₦800,000', $html);
+    }
+
+    public function test_guides_are_in_the_sitemap(): void
+    {
+        $this->get('/sitemap.xml')->assertSee(route('marketing.guide.paye'), false)->assertSee(route('marketing.guide.vat'), false)
+            ->assertSee(route('marketing.guide.wht'), false);
+    }
 }

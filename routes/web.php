@@ -79,6 +79,10 @@ Route::get('/about',     [MarketingController::class, 'about'])->name('marketing
 Route::get('/faq',       [MarketingController::class, 'faq'])->name('marketing.faq');
 Route::get('/tax-rules', [MarketingController::class, 'taxRules'])->name('marketing.tax-rules');
 Route::get('/contact',   [MarketingController::class, 'contact'])->name('marketing.contact');
+Route::get('/guides',                  [MarketingController::class, 'guides'])->name('marketing.guides');
+Route::get('/guides/paye-calculator',  [MarketingController::class, 'guidePaye'])->name('marketing.guide.paye');
+Route::get('/guides/vat-in-nigeria',   [MarketingController::class, 'guideVat'])->name('marketing.guide.vat');
+Route::get('/guides/withholding-tax-nigeria', [MarketingController::class, 'guideWht'])->name('marketing.guide.wht');
 Route::post('/contact',  [MarketingController::class, 'contactSubmit'])->name('marketing.contact.submit');
 Route::get('/privacy',   [MarketingController::class, 'privacy'])->name('marketing.privacy');
 Route::get('/terms',     [MarketingController::class, 'terms'])->name('marketing.terms');
