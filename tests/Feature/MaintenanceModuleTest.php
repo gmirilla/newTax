@@ -100,7 +100,7 @@ class MaintenanceModuleTest extends TestCase
             'tenant_id'     => $this->tenant->id,
             'name'          => 'Hydraulic Oil',
             'sku'           => 'HYD-OIL-01',
-            'item_type'     => 'consumable',
+            'item_type'     => 'product',
             'unit'          => 'litre',
             'current_stock' => 100,
             'cost_price'    => 500,

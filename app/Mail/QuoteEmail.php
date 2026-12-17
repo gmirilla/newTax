@@ -37,7 +37,11 @@ class QuoteEmail extends Mailable
     {
         $this->quote->loadMissing(['customer', 'items', 'tenant']);
 
-        $pdf = Pdf::loadView('quotes.pdf', ['quote' => $this->quote])
+        $pdf = Pdf::loadView('quotes.pdf', [
+            'quote'      => $this->quote,
+            'accent'     => $this->quote->tenant->accentColor(),
+            'accentText' => $this->quote->tenant->accentTextColor(),
+        ])
             ->setPaper('a4', 'portrait')
             ->output();
 

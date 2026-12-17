@@ -83,7 +83,7 @@ class QueueMonitorControllerTest extends TestCase
 
     public function test_fresh_heartbeat_renders_as_healthy(): void
     {
-        Cache::put('queue.worker.heartbeat_at', now(), now()->addMinutes(10));
+        Cache::put('queue.worker.heartbeat_at', now()->getTimestamp(), now()->addMinutes(10));
 
         $response = $this->actingAs($this->superadmin)->get(route('superadmin.queue.index'));
 
@@ -93,7 +93,7 @@ class QueueMonitorControllerTest extends TestCase
 
     public function test_stale_heartbeat_renders_as_presumed_down(): void
     {
-        Cache::put('queue.worker.heartbeat_at', now()->subMinutes(10), now()->addMinutes(10));
+        Cache::put('queue.worker.heartbeat_at', now()->subMinutes(10)->getTimestamp(), now()->addMinutes(10));
 
         $response = $this->actingAs($this->superadmin)->get(route('superadmin.queue.index'));
 

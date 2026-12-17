@@ -211,6 +211,21 @@ Everything since commit `251f0fb` (Added Company Logo support) is unstaged. A si
 
 ---
 
+### Online Payment at Storefront Checkout ⏸
+**What:** Customers of a tenant's online storefront pay through the tenant's own gateway (Paystack today; Flutterwave and Monnify later). Deferred 2026-12-17 — needs more design before any build. Invoice payment, gateway fees and payouts already exist and would be reused.
+
+**Why it is not a small add-on:** a storefront order is only a request. The tenant accepts or declines it (stock check), accepting creates a draft sales order, and confirming that draft deducts stock, creates an already-paid invoice and posts DR bank (1002/1001) / CR revenue. That assumes the money is already in the bank. An online payment sits at the gateway, so the sale must be posted against the clearing account instead, or the books double-count once the payout is recorded.
+
+**Open decision — when does the customer pay?**
+- **A. At checkout** (what shoppers expect). A declined or out-of-stock order has already been paid, so refunds must exist first (Paystack refund API). Biggest piece of work.
+- **B. After the tenant accepts** (leaning this way for a first version). Accepting emails a pay link and the order page shows a Pay button. Declined orders never involve money. One extra step for the customer.
+
+**Sketch for B:** `online_payments.invoice_id` nullable plus `storefront_order_id`; accept sends the pay link only if the tenant has an active live gateway and the plan has `online_payments` (and `storefront`); on a confirmed payment the draft sales order is confirmed automatically against the clearing account under the system user; stock sold out in between sends the payment to the existing "review" state; webhook, 10-minute re-check, fee booking and payouts are reused unchanged.
+
+**Still to settle before building:** refunds (and who refunds, how it is booked); delivery fees; part payments; whether confirmation must stay manual; receipts and emails to the customer; what a customer sees if the gateway is switched off mid-order; test-mode behaviour on a public storefront; WhatsApp-channel orders.
+
+---
+
 ### Multi-Site / Multi-Branch Support 💡
 **What:** A single tenant (company) operates multiple physical locations or branches. Each site has its own inventory, staff, and invoices while sharing one subscription, one chart of accounts, and consolidated financials.
 

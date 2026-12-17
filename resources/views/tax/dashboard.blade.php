@@ -153,7 +153,7 @@
                         <td class="px-4 py-3 text-blue-700 font-bold">7.5%</td>
                         <td class="px-4 py-3">21st of following month</td>
                         <td class="px-4 py-3">NRS</td>
-                        <td class="px-4 py-3 text-gray-500">Mandatory if turnover > ₦25M</td>
+                        <td class="px-4 py-3 text-gray-500">Mandatory if turnover ≥ ₦50M</td>
                     </tr>
                     <tr class="bg-gray-50">
                         <td class="px-4 py-3 font-medium">WHT (Services/Company)</td>

@@ -61,17 +61,10 @@
             Please use invoice number <strong>{{ $invoice->invoice_number }}</strong> as your payment reference.
         </p>
 
-        @if($invoice->tenant->bank_name || $invoice->tenant->bank_account_number)
+        @if($bank)
         <p style="color: #6b7280; font-size: 13px; line-height: 1.8; margin: 12px 0 0;">
-            @if($invoice->tenant->bank_name)
-                Bank: {{ $invoice->tenant->bank_name }}<br>
-            @endif
-            @if($invoice->tenant->bank_account_number)
-                Account Number: {{ $invoice->tenant->bank_account_number }}<br>
-            @endif
-            @if($invoice->tenant->bank_account_name)
-                Account Name: {{ $invoice->tenant->bank_account_name }}<br>
-            @endif
+            Bank: {{ $bank->bank_name ?: $bank->name }}<br>
+            Account Number: <strong>{{ $bank->account_number }}</strong><br>
         </p>
         @endif
 

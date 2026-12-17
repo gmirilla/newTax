@@ -30,14 +30,18 @@ class InvoiceEmail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.invoice');
+        return new Content(view: 'emails.invoice', with: ['bank' => $this->invoice->paymentBankAccount()]);
     }
 
     public function attachments(): array
     {
         $this->invoice->loadMissing(['customer', 'items', 'tenant']);
 
-        $pdf = Pdf::loadView('invoices.pdf', ['invoice' => $this->invoice])
+        $pdf = Pdf::loadView('invoices.pdf', [
+            'invoice'    => $this->invoice,
+            'accent'     => $this->invoice->tenant->accentColor(),
+            'accentText' => $this->invoice->tenant->accentTextColor(),
+        ])
             ->setPaper('a4', 'portrait')
             ->output();
 

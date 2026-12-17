@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
-use App\Models\BankAccount;
 use App\Models\OnlinePayment;
 use App\Services\OnlinePaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -26,13 +25,7 @@ class PublicInvoiceController extends Controller
         $gateway = $this->payments->gatewayFor($invoice, auth()->user());
 
         // Shown so a customer always has a way to pay, with or without "Pay now".
-        $bank = BankAccount::withoutGlobalScope('tenant')
-            ->where('tenant_id', $invoice->tenant_id)
-            ->where('is_active', true)
-            ->whereNotNull('account_number')
-            ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$invoice->bank_account_id ?? 0])
-            ->orderByDesc('is_default')->orderBy('sort_order')->orderBy('id')
-            ->first();
+        $bank = $invoice->paymentBankAccount();
 
         return view('invoices.public', compact('invoice', 'gateway', 'bank'));
     }

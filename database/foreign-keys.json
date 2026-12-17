@@ -1,0 +1,1332 @@
+[
+    {
+        "table": "accounts",
+        "column": "parent_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "accounts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "audit_logs",
+        "column": "acting_on_behalf_of_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "audit_logs",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "audit_logs",
+        "column": "user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "bank_accounts",
+        "column": "gl_account_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "bank_accounts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "bom_lines",
+        "column": "bom_id",
+        "references_table": "boms",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "bom_lines",
+        "column": "raw_material_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "boms",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "boms",
+        "column": "finished_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "boms",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "cit_records",
+        "column": "filed_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "cit_records",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "customers",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "employees",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "enterprise_agreements",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "enterprise_agreements",
+        "column": "plan_id",
+        "references_table": "plans",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "enterprise_agreements",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "expenses",
+        "column": "account_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "expenses",
+        "column": "approved_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "expenses",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "expenses",
+        "column": "payment_transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "expenses",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "expenses",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "expenses",
+        "column": "vendor_id",
+        "references_table": "vendors",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "approved_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "client_tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "firm_tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "proxy_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "requested_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "firm_client_links",
+        "column": "revoked_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "firs_api_logs",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "firs_api_logs",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "bank_account_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "reversal_transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "gateway_payouts",
+        "column": "voided_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "inventory_alerts",
+        "column": "item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "inventory_alerts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "inventory_categories",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "inventory_items",
+        "column": "category_id",
+        "references_table": "inventory_categories",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "inventory_items",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "inventory_items",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "inventory_locations",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "inventory_units",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoice_firs_submissions",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoice_firs_submissions",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoice_items",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoice_payments",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoice_payments",
+        "column": "recorded_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "invoice_payments",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoices",
+        "column": "bank_account_id",
+        "references_table": "bank_accounts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "invoices",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "invoices",
+        "column": "customer_id",
+        "references_table": "customers",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "invoices",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "invoices",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "journal_entries",
+        "column": "account_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "journal_entries",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "journal_entries",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_asset_categories",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_asset_categories",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_assets",
+        "column": "assigned_operator_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_assets",
+        "column": "category_id",
+        "references_table": "maintenance_asset_categories",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_assets",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_assets",
+        "column": "related_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_assets",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_breakdowns",
+        "column": "asset_id",
+        "references_table": "maintenance_assets",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "maintenance_breakdowns",
+        "column": "reported_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_breakdowns",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_breakdowns",
+        "column": "work_order_id",
+        "references_table": "maintenance_work_orders",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_costs",
+        "column": "asset_id",
+        "references_table": "maintenance_assets",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "maintenance_costs",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_costs",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_costs",
+        "column": "work_order_id",
+        "references_table": "maintenance_work_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_labor_logs",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_labor_logs",
+        "column": "user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_labor_logs",
+        "column": "work_order_id",
+        "references_table": "maintenance_work_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_schedules",
+        "column": "asset_id",
+        "references_table": "maintenance_assets",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_schedules",
+        "column": "assigned_technician_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_schedules",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_schedules",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_work_order_parts",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_work_order_parts",
+        "column": "inventory_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "maintenance_work_order_parts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_work_order_parts",
+        "column": "work_order_id",
+        "references_table": "maintenance_work_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "maintenance_work_orders",
+        "column": "asset_id",
+        "references_table": "maintenance_assets",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "maintenance_work_orders",
+        "column": "assigned_to",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_work_orders",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "maintenance_work_orders",
+        "column": "schedule_id",
+        "references_table": "maintenance_schedules",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "maintenance_work_orders",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "notification_logs",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "fee_transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "gateway_id",
+        "references_table": "tenant_payment_gateways",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "online_payments",
+        "column": "invoice_payment_id",
+        "references_table": "invoice_payments",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "payout_id",
+        "references_table": "gateway_payouts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "resolved_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "online_payments",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "payroll_items",
+        "column": "employee_id",
+        "references_table": "employees",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "payroll_items",
+        "column": "payroll_id",
+        "references_table": "payrolls",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "payrolls",
+        "column": "approved_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "payrolls",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "payrolls",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "platform_invoices",
+        "column": "agreement_id",
+        "references_table": "enterprise_agreements",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "platform_invoices",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "platform_invoices",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "platform_payment_credentials",
+        "column": "updated_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "production_order_lines",
+        "column": "production_order_id",
+        "references_table": "production_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "production_order_lines",
+        "column": "raw_material_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "production_orders",
+        "column": "bom_id",
+        "references_table": "boms",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "production_orders",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "production_orders",
+        "column": "finished_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "production_orders",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "quote_items",
+        "column": "quote_id",
+        "references_table": "quotes",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "quotes",
+        "column": "converted_invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "quotes",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "quotes",
+        "column": "customer_id",
+        "references_table": "customers",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "quotes",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "referral_credit_ledger",
+        "column": "referral_id",
+        "references_table": "referrals",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "referral_credit_ledger",
+        "column": "subscription_payment_id",
+        "references_table": "subscription_payments",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "referral_credit_ledger",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "referrals",
+        "column": "referee_tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "referrals",
+        "column": "referrer_tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "restock_requests",
+        "column": "approved_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "restock_requests",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "restock_requests",
+        "column": "item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "restock_requests",
+        "column": "location_id",
+        "references_table": "inventory_locations",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "restock_requests",
+        "column": "production_order_id",
+        "references_table": "production_orders",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "restock_requests",
+        "column": "requested_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "restock_requests",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "sale_order_items",
+        "column": "item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "sale_order_items",
+        "column": "sale_order_id",
+        "references_table": "sales_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "sales_orders",
+        "column": "bank_account_id",
+        "references_table": "bank_accounts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "sales_orders",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "sales_orders",
+        "column": "customer_id",
+        "references_table": "customers",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "sales_orders",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "sales_orders",
+        "column": "location_id",
+        "references_table": "inventory_locations",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "sales_orders",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "sales_orders",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "stock_movements",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "stock_movements",
+        "column": "item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "stock_movements",
+        "column": "location_id",
+        "references_table": "inventory_locations",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "stock_movements",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_categories",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_order_items",
+        "column": "inventory_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "storefront_order_items",
+        "column": "storefront_order_id",
+        "references_table": "storefront_orders",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_order_items",
+        "column": "storefront_service_id",
+        "references_table": "storefront_services",
+        "references_column": "id",
+        "on_delete": "restrict"
+    },
+    {
+        "table": "storefront_orders",
+        "column": "sales_order_id",
+        "references_table": "sales_orders",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "storefront_orders",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_product_images",
+        "column": "storefront_product_id",
+        "references_table": "storefront_products",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_product_images",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_products",
+        "column": "inventory_item_id",
+        "references_table": "inventory_items",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_products",
+        "column": "storefront_category_id",
+        "references_table": "storefront_categories",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "storefront_products",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_service_images",
+        "column": "storefront_service_id",
+        "references_table": "storefront_services",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_service_images",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefront_services",
+        "column": "storefront_category_id",
+        "references_table": "storefront_categories",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "storefront_services",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "storefronts",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "subscription_events",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "subscription_payments",
+        "column": "plan_id",
+        "references_table": "plans",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "subscription_payments",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "system_notification_reads",
+        "column": "notification_id",
+        "references_table": "system_notifications",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "system_notification_reads",
+        "column": "user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "system_notifications",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "tax_reminders",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "tenant_firs_credentials",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "tenant_payment_gateways",
+        "column": "account_id",
+        "references_table": "accounts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "tenant_payment_gateways",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "tenant_payment_gateways",
+        "column": "updated_by_user_id",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "tenants",
+        "column": "next_plan_id",
+        "references_table": "plans",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "tenants",
+        "column": "plan_id",
+        "references_table": "plans",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "transactions",
+        "column": "approved_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "transactions",
+        "column": "bank_account_id",
+        "references_table": "bank_accounts",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "transactions",
+        "column": "created_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "no action"
+    },
+    {
+        "table": "transactions",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "user_invites",
+        "column": "invited_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "user_invites",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "users",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "vat_returns",
+        "column": "filed_by",
+        "references_table": "users",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "vat_returns",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "vat_returns",
+        "column": "transaction_id",
+        "references_table": "transactions",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "vendors",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "wht_records",
+        "column": "expense_id",
+        "references_table": "expenses",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "wht_records",
+        "column": "invoice_id",
+        "references_table": "invoices",
+        "references_column": "id",
+        "on_delete": "set null"
+    },
+    {
+        "table": "wht_records",
+        "column": "tenant_id",
+        "references_table": "tenants",
+        "references_column": "id",
+        "on_delete": "cascade"
+    },
+    {
+        "table": "wht_records",
+        "column": "vendor_id",
+        "references_table": "vendors",
+        "references_column": "id",
+        "on_delete": "set null"
+    }
+]

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\Test;
+
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Tenant;
@@ -48,7 +50,7 @@ class TaxComplianceTest extends TestCase
 
     // ── CIT Tests ────────────────────────────────────────────────────────────
 
-    /** @test */
+    #[Test]
     public function small_company_is_exempt_from_cit(): void
     {
         $citService = app(CitService::class);
@@ -73,7 +75,7 @@ class TaxComplianceTest extends TestCase
         $this->assertTrue($computation['is_exempt']);
     }
 
-    /** @test */
+    #[Test]
     public function small_company_must_still_file_cit_return(): void
     {
         // Even exempt companies must file; is_exempt just means 0% rate
@@ -86,34 +88,34 @@ class TaxComplianceTest extends TestCase
         $this->assertNotEmpty($dueDate);
     }
 
-    /** @test */
-    public function medium_company_pays_20_percent_cit(): void
+    #[Test]
+    public function company_above_50m_pays_30_percent_cit(): void
     {
         $citService = app(CitService::class);
         $size       = $citService->determineCompanySize(75_000_000);
         $rate       = CitService::CIT_RATES[$size];
 
-        $this->assertEquals('medium', $size);
-        $this->assertEquals(20, $rate);
+        $this->assertEquals('large', $size);
+        $this->assertEquals(30, $rate);
     }
 
     // ── VAT Tests ────────────────────────────────────────────────────────────
 
-    /** @test */
-    public function small_company_below_25m_is_not_vat_registered(): void
+    #[Test]
+    public function small_company_below_50m_is_not_vat_registered(): void
     {
         $this->assertFalse($this->smallTenant->vat_registered);
         $this->assertFalse($this->smallTenant->isVatRegistered());
     }
 
-    /** @test */
-    public function medium_company_above_25m_is_vat_registered(): void
+    #[Test]
+    public function company_above_50m_is_vat_registered(): void
     {
         $this->assertTrue($this->mediumTenant->vat_registered);
         $this->assertTrue($this->mediumTenant->isVatRegistered());
     }
 
-    /** @test */
+    #[Test]
     public function vat_return_computes_net_vat_correctly(): void
     {
         $vatService = app(VatService::class);
@@ -145,6 +147,7 @@ class TaxComplianceTest extends TestCase
             'total_amount'   => 1_075_000,
             'vat_applicable' => true,
             'status'         => 'paid',
+            'amount_paid'    => 1_075_000, // output VAT is recognised on the part actually paid
             'created_by'     => 1,
         ]);
 
@@ -155,21 +158,30 @@ class TaxComplianceTest extends TestCase
         $this->assertEquals(75_000, $data['net_vat_payable']);
     }
 
-    /** @test */
-    public function vat_threshold_is_25_million_naira(): void
+    #[Test]
+    public function vat_threshold_is_50_million_naira(): void
     {
-        $this->assertEquals(25_000_000, Tenant::VAT_THRESHOLD);
+        $this->assertEquals(50_000_000, Tenant::VAT_THRESHOLD);
     }
 
-    /** @test */
-    public function tenant_update_tax_category_sets_vat_registered_at_25m(): void
+    #[Test]
+    public function tenant_update_tax_category_sets_vat_registered_at_50m(): void
     {
+        // Between the old and new threshold: still not registered, still small.
         $this->smallTenant->annual_turnover = 26_000_000;
         $this->smallTenant->save();
         $this->smallTenant->updateTaxCategory();
         $this->smallTenant->refresh();
 
+        $this->assertFalse($this->smallTenant->vat_registered);
+        $this->assertEquals('small', $this->smallTenant->tax_category);
+
+        $this->smallTenant->annual_turnover = 55_000_000;
+        $this->smallTenant->save();
+        $this->smallTenant->updateTaxCategory();
+        $this->smallTenant->refresh();
+
         $this->assertTrue($this->smallTenant->vat_registered);
-        $this->assertEquals('medium', $this->smallTenant->tax_category);
+        $this->assertEquals('large', $this->smallTenant->tax_category);
     }
 }
