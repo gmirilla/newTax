@@ -3,8 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
-        "build:public": "node node_modules/tailwindcss3/lib/cli.js -c tailwind.public.config.cjs -i resources/css/public.css -o public/css/public.css --minify",
+        "build": "vite build && npm run build:public",
+        "build:public": "node node_modules/tailwindcss3/lib/cli.js -c tailwind.public.config.cjs -i resources/css/public.css -o public/build/public.css --minify",
         "dev": "vite"
     },
     "devDependencies": {

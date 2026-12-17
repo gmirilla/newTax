@@ -1,7 +1,8 @@
 /**
  * Tailwind v3 build for the public pages (marketing site + storefront).
  * These pages used the Tailwind CDN script; this produces the same CSS ahead
- * of time so pages load fast. Build with: npm run build:public
+ * of time so pages load fast. Build with: npm run build:public (also run by npm run build).
+ * Output goes to public/build/, which is deployed with the other built assets.
  */
 module.exports = {
     content: [
