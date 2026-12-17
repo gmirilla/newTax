@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $tenant->name }} — Store Unavailable</title>
     <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/public.css') }}?v={{ @filemtime(public_path('css/public.css')) }}">
+    <link rel="stylesheet" href="{{ asset('build/public.css') }}?v={{ @filemtime(public_path('build/public.css')) }}">
     <style>
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif;}
         .font-display{font-family:'Fraunces',ui-serif,Georgia,serif;}

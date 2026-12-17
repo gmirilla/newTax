@@ -52,7 +52,7 @@
     <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
 
     {{-- Tailwind CSS: prebuilt (npm run build:public) --}}
-    <link rel="stylesheet" href="{{ asset('css/public.css') }}?v={{ @filemtime(public_path('css/public.css')) }}">
+    <link rel="stylesheet" href="{{ asset('build/public.css') }}?v={{ @filemtime(public_path('build/public.css')) }}">
 
     {{-- Alpine.js (collapse plugin must load before Alpine) --}}
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
