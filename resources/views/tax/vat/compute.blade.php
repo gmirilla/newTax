@@ -53,7 +53,7 @@
         </div>
         @else
         <div class="border-l pl-4">
-            <p class="text-xs font-medium text-orange-600">Not VAT-registered (below ₦25M threshold)</p>
+            <p class="text-xs font-medium text-orange-600">Not VAT-registered (below ₦50M threshold)</p>
         </div>
         @endif
     </div>
@@ -258,7 +258,7 @@
 
     <div class="text-xs text-gray-400 text-center">
         VAT at 7.5% under the Nigeria Tax Act 2025. Returns and remittance due by 21st of following month.
-        Businesses with annual turnover ≥ ₦25M must register for VAT with the NRS.
+        Businesses with annual turnover ≥ ₦50M must register for VAT with the NRS.
     </div>
 </div>
 

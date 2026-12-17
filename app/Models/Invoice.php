@@ -57,6 +57,21 @@ class Invoice extends Model
         return route('invoice.public.show', ['token' => $this->public_token]);
     }
 
+    /**
+     * The bank account a customer should transfer to: the one chosen on this
+     * invoice, otherwise the company's default. Null if none has an account number.
+     */
+    public function paymentBankAccount(): ?BankAccount
+    {
+        return BankAccount::withoutGlobalScope('tenant')
+            ->where('tenant_id', $this->tenant_id)
+            ->where('is_active', true)
+            ->whereNotNull('account_number')
+            ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$this->bank_account_id ?? 0])
+            ->orderByDesc('is_default')->orderBy('sort_order')->orderBy('id')
+            ->first();
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);

@@ -41,7 +41,9 @@ class Tenant extends Model
     ];
 
     // Nigerian tax thresholds — 2026 (Finance Act 2025)
-    public const VAT_THRESHOLD  = 25_000_000;  // ₦25M — VAT registration mandatory
+    // ₦50M — held here pending confirmation of the gazetted figure (sources disagree between ₦50M and ₦100M).
+    // Does not yet model the ₦250M fixed-asset test or the professional-services exclusion.
+    public const VAT_THRESHOLD  = 50_000_000;
     public const CIT_SMALL_MAX  = 50_000_000;  // ₦50M — 0% CIT (2026 threshold)
     public const CIT_SMALL_RATE = 0;
     public const CIT_LARGE_RATE = 30;          // >₦50M — 30% CIT
