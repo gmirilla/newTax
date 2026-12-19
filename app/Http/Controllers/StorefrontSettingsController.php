@@ -33,6 +33,8 @@ class StorefrontSettingsController extends Controller
             'pickup_address'   => 'required_if:pickup_enabled,1|nullable|string|max:1000',
             'delivery_states'   => 'nullable|array',
             'delivery_states.*' => [Rule::in(config('nigeria_states'))],
+        ], [
+            'pickup_address.required_if' => 'Enter the pickup address, or untick "Offer pickup".',
         ]);
 
         if (!$request->boolean('pickup_enabled') && !$request->boolean('delivery_enabled')) {

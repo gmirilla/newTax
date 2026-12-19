@@ -38,6 +38,10 @@ return [
     // ── NRS e-Invoicing ─────────────────────────────────────────────────────
     'firs' => [
         'base_url' => env('FIRS_BASE_URL', 'https://sandbox.einvoice.firs.gov.ng'),
+        // Per-company environment (Settings -> NRS). Production has no default:
+        // set FIRS_PRODUCTION_URL once NRS gives you the live address.
+        'sandbox_url'    => env('FIRS_SANDBOX_URL', 'https://sandbox.einvoice.firs.gov.ng'),
+        'production_url' => env('FIRS_PRODUCTION_URL'),
         'timeout'  => env('FIRS_TIMEOUT', 30),
         'retries'  => env('FIRS_RETRIES', 2),
     ],

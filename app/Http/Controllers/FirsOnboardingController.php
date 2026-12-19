@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreFirsCredentialsRequest;
+use App\Models\AuditLog;
 use App\Models\TenantFirsCredential;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,12 +33,28 @@ class FirsOnboardingController extends Controller
     {
         $tenant = $request->user()->tenant;
 
-        TenantFirsCredential::updateOrCreate(
-            ['tenant_id' => $tenant->id],
-            array_merge($request->validated(), [
-                'is_active'          => true,
-                'credentials_set_at' => now(),
-            ])
+        // Blank fields keep what is already stored; only typed-in values replace it.
+        $changed = collect(['service_id', 'api_key', 'secret_key', 'public_key', 'certificate'])
+            ->filter(fn ($field) => filled($request->input($field)))
+            ->values();
+
+        $credential = TenantFirsCredential::firstOrNew(['tenant_id' => $tenant->id]);
+        $before     = ['environment' => $credential->environment, 'is_active' => (bool) $credential->is_active];
+
+        $credential->fill($request->safe()->only($changed->all()));
+        $credential->environment = $request->input('environment');
+        $credential->is_active   = true;
+        if ($changed->isNotEmpty() || ! $credential->exists) {
+            $credential->credentials_set_at = now();
+        }
+        $credential->save();
+
+        // After the save, and never with the secrets themselves.
+        AuditLog::record(
+            'firs_credentials_updated',
+            $credential,
+            $before,
+            ['environment' => $credential->environment, 'is_active' => true, 'fields_replaced' => $changed->all()]
         );
 
         return redirect()->route('settings.firs')
@@ -52,8 +69,12 @@ class FirsOnboardingController extends Controller
     {
         $tenant = $request->user()->tenant;
 
-        TenantFirsCredential::where('tenant_id', $tenant->id)
-            ->update(['is_active' => false]);
+        $credential = TenantFirsCredential::where('tenant_id', $tenant->id)->first();
+        $credential?->update(['is_active' => false]);
+
+        if ($credential) {
+            AuditLog::record('firs_credentials_deactivated', $credential, ['is_active' => true], ['is_active' => false]);
+        }
 
         return redirect()->route('settings.firs')
             ->with('success', 'NRS credentials deactivated.');

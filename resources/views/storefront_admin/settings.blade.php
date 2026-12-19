@@ -128,23 +128,23 @@
             <h2 class="text-base font-semibold">Shop Banner</h2>
             <p class="text-sm text-gray-500 mt-0.5">Appears at the top of your storefront page. Recommended: wide image, max 2 MB.</p>
         </div>
-        <div class="flex items-start gap-6">
+        <div class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6">
             <div class="flex-shrink-0">
                 @if($storefront->banner_image)
-                    <img src="{{ Storage::url($storefront->banner_image) }}" alt="Banner" class="h-20 w-40 object-cover border border-gray-200 rounded-lg bg-gray-50">
+                    <img src="{{ Storage::url($storefront->banner_image) }}" alt="Banner" class="h-24 sm:h-20 w-full sm:w-40 object-cover border border-gray-200 rounded-lg bg-gray-50">
                 @else
-                    <div class="h-20 w-40 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 text-xs text-center bg-gray-50">No banner</div>
+                    <div class="h-24 sm:h-20 w-full sm:w-40 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center text-gray-400 text-xs text-center bg-gray-50">No banner</div>
                 @endif
             </div>
-            <div class="flex-1 space-y-3">
-                <form method="POST" action="{{ route('storefront.settings.banner.upload') }}" enctype="multipart/form-data" class="flex items-end gap-3">
+            <div class="flex-1 min-w-0 space-y-3">
+                <form method="POST" action="{{ route('storefront.settings.banner.upload') }}" enctype="multipart/form-data" class="flex flex-col sm:flex-row sm:items-end gap-3">
                     @csrf
-                    <div class="flex-1">
+                    <div class="flex-1 min-w-0">
                         <input type="file" name="banner" accept="image/*" required
                                class="block w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
                         @error('banner')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
-                    <button type="submit" class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors">Upload</button>
+                    <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors">Upload</button>
                 </form>
                 @if($storefront->banner_image)
                 <form method="POST" action="{{ route('storefront.settings.banner.delete') }}">

@@ -45,7 +45,7 @@
             @csrf
 
             <div>
-                <label class="block text-sm font-medium text-gray-700">Service ID <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-medium text-gray-700">Service ID @unless($credential)<span class="text-red-500">*</span>@endunless</label>
                 <input type="text" name="service_id"
                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500"
                        placeholder="Your NRS Service ID"
@@ -53,12 +53,12 @@
                        autocomplete="off">
                 @error('service_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 @if($credential)
-                <p class="mt-1 text-xs text-gray-400">Currently set. Leave blank fields to keep existing values — or re-enter all to replace.</p>
+                <p class="mt-1 text-xs text-gray-400">Currently set. Leave any field blank to keep its saved value; type a new value to replace it.</p>
                 @endif
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700">API Key <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-medium text-gray-700">API Key @unless($credential)<span class="text-red-500">*</span>@endunless</label>
                 <input type="password" name="api_key"
                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500"
                        placeholder="Your NRS API Key"
@@ -67,7 +67,7 @@
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700">Secret Key <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-medium text-gray-700">Secret Key @unless($credential)<span class="text-red-500">*</span>@endunless</label>
                 <input type="password" name="secret_key"
                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500"
                        placeholder="Your NRS Secret Key"
@@ -89,6 +89,24 @@
                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm font-mono focus:ring-green-500 focus:border-green-500"
                           placeholder="Paste Base64-decoded certificate from crypto_keys.txt">{{ old('certificate') }}</textarea>
                 @error('certificate')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Environment <span class="text-red-500">*</span></label>
+                <select name="environment" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500">
+                    @php $env = old('environment', $credential?->environment ?? 'sandbox'); @endphp
+                    <option value="sandbox" @selected($env === 'sandbox')>Sandbox (testing, invoices are not legally issued)</option>
+                    <option value="production" @selected($env === 'production')>Production (live)</option>
+                </select>
+                @error('environment')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Your password <span class="text-red-500">*</span></label>
+                <input type="password" name="current_password" autocomplete="current-password"
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500">
+                <p class="mt-1 text-xs text-gray-400">Required to confirm any change to NRS credentials.</p>
+                @error('current_password')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
 
             <div class="flex items-center justify-between pt-2">
@@ -118,7 +136,8 @@
         <p class="font-semibold text-blue-800">About NRS e-Invoicing</p>
         <ul class="list-disc list-inside space-y-0.5">
             <li>Credentials are obtained from the <strong>NRS TaxPro Max portal</strong> under e-Invoicing → API Keys.</li>
-            <li>The sandbox base URL is <code class="font-mono">https://sandbox.einvoice.firs.gov.ng</code>. Set <code class="font-mono">FIRS_BASE_URL</code> in your <code>.env</code> to switch to production.</li>
+            <li>Use <strong>Sandbox</strong> while testing. Switch to <strong>Production</strong> only with live keys from NRS.</li>
+            <li>Only the company admin can change these credentials, and every change is recorded in the audit log.</li>
             <li>All credential fields are <strong>encrypted at rest</strong> using your application key.</li>
             <li>After saving, use the <strong>Submit to NRS</strong> button on any sent/paid invoice to initiate e-Invoicing.</li>
         </ul>

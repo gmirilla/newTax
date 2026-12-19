@@ -19,6 +19,7 @@ class TenantFirsCredential extends Model
         'public_key',
         'certificate',
         'is_active',
+        'environment',
         'credentials_set_at',
     ];
 
@@ -47,6 +48,27 @@ class TenantFirsCredential extends Model
         'is_active'          => 'boolean',
         'credentials_set_at' => 'datetime',
     ];
+
+    public const ENVIRONMENTS = ['sandbox', 'production'];
+
+    /**
+     * Which NRS address this company's calls go to. Rows saved before the
+     * environment setting existed keep using the platform-wide FIRS_BASE_URL.
+     *
+     * @throws RuntimeException when production is chosen but no live URL is configured
+     */
+    public function baseUrl(): string
+    {
+        $url = match ($this->environment) {
+            'production' => config('services.firs.production_url'),
+            'sandbox'    => config('services.firs.sandbox_url'),
+            default      => config('services.firs.base_url'),
+        };
+
+        throw_if(blank($url), RuntimeException::class, 'The live NRS address is not configured on this server. Please contact support.');
+
+        return rtrim($url, '/');
+    }
 
     // ── Relationships ─────────────────────────────────────────────────────────
 

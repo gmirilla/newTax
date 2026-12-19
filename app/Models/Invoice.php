@@ -46,6 +46,25 @@ class Invoice extends Model
     /** Issued invoices NRS should hear about, whatever their payment state. */
     public const FIRS_SUBMITTABLE = ['sent', 'partial', 'overdue', 'paid'];
 
+    /** NRS states in which the invoice is with NRS or already signed by it. */
+    public const FIRS_LOCKING = ['pending', 'validating', 'signing', 'signed'];
+
+    /** A pending submission older than this is treated as lost (e.g. a dead queue job) and may be re-sent. */
+    public const FIRS_STALE_MINUTES = 15;
+
+    /** A signed invoice (or one mid-submission) must not change: the signed copy would no longer match. */
+    public function isLockedByFirs(): bool
+    {
+        return in_array($this->firs_status, self::FIRS_LOCKING, true);
+    }
+
+    public function firsInProgress(): bool
+    {
+        return in_array($this->firs_status, ['pending', 'validating', 'signing'], true)
+            && $this->updated_at !== null
+            && $this->updated_at->gt(now()->subMinutes(self::FIRS_STALE_MINUTES));
+    }
+
     public function canSubmitToFirs(): bool
     {
         return in_array($this->status, self::FIRS_SUBMITTABLE, true);

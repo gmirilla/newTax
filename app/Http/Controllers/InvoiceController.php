@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class InvoiceController extends Controller
 {
@@ -170,13 +171,17 @@ class InvoiceController extends Controller
         return view('invoices.show', compact('invoice', 'bankAccounts', 'userBankAccounts'));
     }
 
-    public function edit(Invoice $invoice): View
+    public function edit(Invoice $invoice): View|RedirectResponse
     {
         $this->authorize('update', $invoice);
 
         $customers = Customer::where('tenant_id', auth()->user()->tenant_id)
             ->orderBy('name')
             ->get();
+
+        if ($invoice->isLockedByFirs()) {
+            return redirect()->route('invoices.show', $invoice)->with('error', self::FIRS_LOCK_MESSAGE);
+        }
 
         $invoice->load(['items']);
 
@@ -186,6 +191,10 @@ class InvoiceController extends Controller
     public function update(InvoiceRequest $request, Invoice $invoice): RedirectResponse
     {
         $this->authorize('update', $invoice);
+
+        if ($invoice->isLockedByFirs()) {
+            return back()->with('error', self::FIRS_LOCK_MESSAGE);
+        }
 
         // Prevent editing paid invoices
         if (in_array($invoice->status, ['paid', 'void'])) {
@@ -224,6 +233,10 @@ class InvoiceController extends Controller
     public function destroy(Invoice $invoice): RedirectResponse
     {
         $this->authorize('delete', $invoice);
+
+        if ($invoice->isLockedByFirs()) {
+            return back()->with('error', self::FIRS_LOCK_MESSAGE);
+        }
 
         if ($invoice->status === 'paid') {
             return back()->with('error', 'Cannot delete a paid invoice. Void it instead.');
@@ -332,6 +345,10 @@ class InvoiceController extends Controller
     {
         $this->authorize('update', $invoice);
 
+        if ($invoice->isLockedByFirs()) {
+            return back()->with('error', self::FIRS_LOCK_MESSAGE);
+        }
+
         if ($invoice->amount_paid > 0) {
             return back()->with('error', 'Cannot void an invoice with recorded payments.');
         }
@@ -347,6 +364,8 @@ class InvoiceController extends Controller
      * Only issued invoices (sent, partial, overdue or paid) may be submitted.
      * If a previous submission failed the job is re-queued (retry flow).
      */
+    private const FIRS_LOCK_MESSAGE = 'This invoice has been sent to NRS and can no longer be changed, voided or deleted. Issue a credit note instead.';
+
     public function submitToFirs(Invoice $invoice): RedirectResponse
     {
         $this->authorize('update', $invoice);
@@ -372,17 +391,41 @@ class InvoiceController extends Controller
             return back()->with('error', 'NRS credentials not configured. Go to Settings → NRS to set up your credentials.');
         }
 
-        // Reset a previously failed submission so the job can retry
-        $submission = InvoiceFirsSubmission::where('invoice_id', $invoice->id)->first();
-        if ($submission && $submission->status === 'failed') {
-            $submission->update(['status' => 'pending']);
+        if (is_null($invoice->customer_id)) {
+            return back()->with('error', 'Supplier bills cannot be submitted to NRS.');
         }
 
-        $invoice->update(['firs_status' => 'pending']);
+        // Claim the submission under a row lock so a double-click (or two users)
+        // cannot queue the same invoice twice.
+        $claimed = DB::transaction(function () use ($invoice) {
+            $fresh = Invoice::withoutGlobalScope('tenant')->lockForUpdate()->find($invoice->id);
 
-        ProcessFirsInvoiceJob::dispatch($invoice);
+            if ($fresh->firs_status === 'signed' || $fresh->firsInProgress()) {
+                return false;
+            }
 
-        return back()->with('success', 'Invoice queued for NRS submission. You will be notified when signing is complete.');
+            // Reset a previously failed (or lost) submission so the job can retry
+            $submission = InvoiceFirsSubmission::where('invoice_id', $fresh->id)->first();
+            if ($submission && in_array($submission->status, ['failed', 'pending', 'validating', 'validated', 'signing'], true)) {
+                $submission->update(['status' => 'pending']);
+            }
+
+            // A buyer without a TIN is a consumer: NRS wants a simplified (B2C) invoice for those.
+            $fresh->update([
+                'firs_status' => 'pending',
+                'is_b2c'      => blank($invoice->customer?->tin),
+            ]);
+
+            return true;
+        });
+
+        if (! $claimed) {
+            return back()->with('error', 'This invoice is already being submitted to NRS. Refresh in a minute to see the result.');
+        }
+
+        ProcessFirsInvoiceJob::dispatch($invoice->refresh());
+
+        return back()->with('success', 'Invoice queued for NRS submission. Refresh this page in a minute to see the result.');
     }
 
     public function importForm(): View
