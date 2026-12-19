@@ -1074,6 +1074,13 @@ class StorefrontModuleTest extends TestCase
         $this->assertEquals(['Lagos', 'Ogun'], $storefront->delivery_states);
     }
 
+    public function test_pickup_without_an_address_gets_a_plain_error_message(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('storefront.settings.update'), ['pickup_enabled' => 1, 'delivery_enabled' => 0, 'pickup_address' => ''])
+            ->assertSessionHasErrors(['pickup_address' => 'Enter the pickup address, or untick "Offer pickup".']);
+    }
+
     public function test_settings_update_is_rejected_when_both_delivery_options_are_disabled(): void
     {
         $this->actingAs($this->admin)

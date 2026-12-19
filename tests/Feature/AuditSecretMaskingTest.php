@@ -61,6 +61,7 @@ class AuditSecretMaskingTest extends TestCase
         $this->actingAs($this->admin)->post(route('settings.firs.store'), [
             'service_id' => 'SVC-PLAIN-1', 'api_key' => 'APIKEY-PLAIN-2', 'secret_key' => 'SECRET-PLAIN-3',
             'public_key' => 'PUBKEY-PLAIN-4', 'certificate' => 'CERT-PLAIN-5',
+            'environment' => 'sandbox', 'current_password' => 'OldSecret123!',
         ])->assertSessionDoesntHaveErrors();
 
         $stored = $this->storedAuditText();

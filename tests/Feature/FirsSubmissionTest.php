@@ -328,4 +328,129 @@ class FirsSubmissionTest extends TestCase
         $this->assertStringContainsString('PDF-IRN-1', $html);
         $this->assertStringContainsString('PDF-CSID', $html);
     }
+
+    // ── Locking, double clicks, B2C ──────────────────────────────────────────
+
+    public function test_a_signed_invoice_cannot_be_edited_voided_or_deleted(): void
+    {
+        $this->submission('signed', ['irn' => 'X', 'csid' => 'C', 'qr_code_data' => 'Q']);
+
+        $this->actingAs($this->admin)->get(route('invoices.edit', $this->invoice))->assertRedirect(route('invoices.show', $this->invoice));
+        $this->actingAs($this->admin)->post(route('invoices.void', $this->invoice))->assertSessionHas('error');
+        $this->actingAs($this->admin)->delete(route('invoices.destroy', $this->invoice))->assertSessionHas('error');
+        $this->actingAs($this->admin)->put(route('invoices.update', $this->invoice), [
+            'customer_id' => $this->customer->id, 'invoice_date' => '2026-01-15', 'due_date' => '2026-02-15',
+            'items' => [['description' => 'Changed', 'quantity' => 1, 'unit_price' => 5]],
+        ])->assertSessionHas('error');
+        $this->assertSame('Work', $this->invoice->items()->first()->description);
+
+        $this->assertSame('sent', $this->invoice->fresh()->status);
+        $this->assertNull(Invoice::withoutGlobalScope('tenant')->find($this->invoice->id)->deleted_at ?? null);
+    }
+
+    public function test_an_unsubmitted_or_failed_invoice_can_still_be_edited_or_voided(): void
+    {
+        $this->submission('failed', ['firs_response' => ['error' => 'x']]);
+
+        $this->actingAs($this->admin)->get(route('invoices.edit', $this->invoice))->assertOk();
+        $this->actingAs($this->admin)->post(route('invoices.void', $this->invoice))->assertSessionHas('success');
+    }
+
+    public function test_a_double_click_queues_only_one_submission(): void
+    {
+        Queue::fake();
+
+        $this->actingAs($this->admin)->post(route('invoices.submit-firs', $this->invoice))->assertSessionHas('success');
+        $this->actingAs($this->admin)->post(route('invoices.submit-firs', $this->invoice))->assertSessionHas('error');
+
+        Queue::assertPushed(ProcessFirsInvoiceJob::class, 1);
+    }
+
+    public function test_a_lost_submission_can_be_resent_after_a_while(): void
+    {
+        Queue::fake();
+        $this->invoice->forceFill(['firs_status' => 'pending'])->save();
+        Invoice::withoutGlobalScope('tenant')->whereKey($this->invoice->id)->update(['updated_at' => now()->subMinutes(30)]);
+
+        $this->actingAs($this->admin)->post(route('invoices.submit-firs', $this->invoice))->assertSessionHas('success');
+
+        Queue::assertPushed(ProcessFirsInvoiceJob::class, 1);
+    }
+
+    public function test_a_buyer_without_a_tin_makes_a_consumer_invoice_and_one_with_a_tin_does_not(): void
+    {
+        Queue::fake();
+
+        $this->actingAs($this->admin)->post(route('invoices.submit-firs', $this->invoice));
+        $this->assertFalse((bool) $this->invoice->fresh()->is_b2c);
+
+        $this->customer->update(['tin' => null]);
+        $this->invoice->forceFill(['firs_status' => 'failed'])->save();
+        $this->actingAs($this->admin)->post(route('invoices.submit-firs', $this->invoice));
+        $this->assertTrue((bool) $this->invoice->fresh()->is_b2c);
+    }
+
+    // ── Credentials ──────────────────────────────────────────────────────────
+
+    private function creds(array $over = []): array
+    {
+        return array_merge(['environment' => 'sandbox', 'current_password' => 'x'], $over);
+    }
+
+    public function test_only_the_admin_can_change_credentials_and_only_with_their_password(): void
+    {
+        $this->admin->update(['password' => bcrypt('Correct-1!')]);
+        $accountant = $this->makeUser($this->tenant, 'accountant');
+
+        $this->actingAs($accountant)->post(route('settings.firs.store'), $this->creds(['current_password' => 'x', 'service_id' => 'HACK']));
+        $this->assertSame('SVC', TenantFirsCredential::where('tenant_id', $this->tenant->id)->first()->service_id);
+
+        $this->actingAs($this->admin)->post(route('settings.firs.store'), $this->creds(['service_id' => 'NEW']))
+            ->assertSessionHasErrors('current_password');
+        $this->assertSame('SVC', TenantFirsCredential::where('tenant_id', $this->tenant->id)->first()->service_id);
+
+        $this->actingAs($this->admin)->post(route('settings.firs.store'), $this->creds(['current_password' => 'Correct-1!', 'service_id' => 'NEW']))
+            ->assertSessionDoesntHaveErrors();
+        $this->assertSame('NEW', TenantFirsCredential::where('tenant_id', $this->tenant->id)->first()->service_id);
+    }
+
+    public function test_blank_fields_keep_the_saved_keys_and_the_change_is_audited_without_secrets(): void
+    {
+        $this->admin->update(['password' => bcrypt('Correct-1!')]);
+        $cred = TenantFirsCredential::where('tenant_id', $this->tenant->id)->first();
+        $cred->update(['public_key' => 'PUB', 'certificate' => 'CERT']);
+
+        $this->actingAs($this->admin)->post(route('settings.firs.store'), $this->creds([
+            'current_password' => 'Correct-1!', 'environment' => 'production', 'api_key' => 'ROTATED',
+        ]))->assertSessionDoesntHaveErrors();
+
+        $cred = $cred->fresh();
+        $this->assertSame('ROTATED', $cred->api_key);
+        $this->assertSame('secret', $cred->secret_key);
+        $this->assertSame('PUB', $cred->public_key);
+        $this->assertSame('CERT', $cred->certificate);
+        $this->assertSame('production', $cred->environment);
+
+        $log = \App\Models\AuditLog::where('event', 'firs_credentials_updated')->firstOrFail();
+        $this->assertSame(['api_key'], $log->new_values['fields_replaced']);
+        $this->assertStringNotContainsString('ROTATED', json_encode($log->getAttributes()));
+    }
+
+    public function test_each_company_uses_the_address_for_its_environment(): void
+    {
+        config(['services.firs.sandbox_url' => 'https://sandbox.nrs.test', 'services.firs.production_url' => 'https://live.nrs.test', 'services.firs.base_url' => 'https://legacy.nrs.test']);
+        $c = new TenantFirsCredential();
+
+        $c->environment = 'sandbox';
+        $this->assertSame('https://sandbox.nrs.test', $c->baseUrl());
+        $c->environment = 'production';
+        $this->assertSame('https://live.nrs.test', $c->baseUrl());
+        $c->environment = null;
+        $this->assertSame('https://legacy.nrs.test', $c->baseUrl());
+
+        config(['services.firs.production_url' => null]);
+        $c->environment = 'production';
+        $this->expectException(\RuntimeException::class);
+        $c->baseUrl();
+    }
 }

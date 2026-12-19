@@ -24,7 +24,7 @@ class FirsApiClient
     public function __construct(
         private readonly TenantFirsCredential $credential
     ) {
-        $this->baseUrl = rtrim(config('services.firs.base_url', ''), '/');
+        $this->baseUrl = $credential->baseUrl();
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
