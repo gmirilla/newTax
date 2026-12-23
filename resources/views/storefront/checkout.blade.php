@@ -88,6 +88,10 @@
                           class="w-full rounded-lg border-gray-200 shadow-sm text-sm focus:ring-gray-900 focus:border-gray-900">{{ old('notes') }}</textarea>
             </div>
 
+            @if(config('turnstile.site_key'))
+            <div class="cf-turnstile" data-sitekey="{{ config('turnstile.site_key') }}"></div>
+            @endif
+
             <div class="pt-2 flex flex-col sm:flex-row gap-3">
                 @if($tenant->storefront?->whatsapp_number)
                 <button type="submit" formaction="{{ route('storefront.checkout.whatsapp', $tenant->slug) }}"

@@ -56,9 +56,11 @@ class InvoiceController extends Controller
             'payment_date' => 'required|date',
             'amount'       => 'required|numeric|min:0.01',
             'method'       => 'required|in:cash,bank_transfer,cheque,pos,online',
+            'payment_account_id' => ['required', \App\Support\TenantRule::exists('accounts')],
+            'reference'    => 'nullable|string|max:100',
         ]);
 
-        $payment = $this->invoiceService->recordPayment($invoice, $request->all());
+        $payment = $this->invoiceService->recordPayment($invoice, $request->only(['payment_date', 'amount', 'method', 'payment_account_id', 'reference', 'notes']));
 
         return response()->json($payment, 201);
     }

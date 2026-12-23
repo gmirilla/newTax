@@ -10,6 +10,10 @@ class Storefront extends Model
     protected $fillable = [
         'tenant_id', 'is_enabled', 'vat_applicable', 'whatsapp_number', 'banner_image', 'description',
         'pickup_enabled', 'delivery_enabled', 'pickup_address', 'delivery_states',
+        'directory_opt_in', 'directory_status', 'directory_name', 'directory_tagline', 'directory_category',
+        'directory_keywords', 'directory_city', 'directory_state', 'directory_show_whatsapp', 'directory_show_phone',
+        'directory_show_address', 'directory_review_note', 'directory_submitted_at', 'directory_approved_at',
+        'directory_terms_accepted_at', 'directory_reviewed_by',
     ];
 
     protected $casts = [
@@ -18,6 +22,13 @@ class Storefront extends Model
         'pickup_enabled'   => 'boolean',
         'delivery_enabled' => 'boolean',
         'delivery_states'  => 'array',
+        'directory_opt_in' => 'boolean',
+        'directory_show_whatsapp' => 'boolean',
+        'directory_show_phone'    => 'boolean',
+        'directory_show_address'  => 'boolean',
+        'directory_submitted_at'  => 'datetime',
+        'directory_approved_at'   => 'datetime',
+        'directory_terms_accepted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -27,6 +38,22 @@ class Storefront extends Model
                 $query->where('storefronts.tenant_id', app('currentTenant')->id);
             }
         });
+    }
+
+    public const DIR_NONE      = 'none';
+    public const DIR_PENDING   = 'pending';
+    public const DIR_APPROVED  = 'approved';
+    public const DIR_REJECTED  = 'rejected';
+    public const DIR_SUSPENDED = 'suspended';
+
+    public function directoryLive(): bool
+    {
+        return $this->directory_opt_in && $this->directory_status === self::DIR_APPROVED;
+    }
+
+    public function directoryCategoryLabel(): ?string
+    {
+        return config('directory.categories.' . $this->directory_category);
     }
 
     public function tenant(): BelongsTo

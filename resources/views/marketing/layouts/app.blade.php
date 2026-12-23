@@ -6,7 +6,7 @@
     <title>@yield('title', 'AccountTaxNG — Accounting & Tax Compliance for Nigerian SMEs')</title>
     <meta name="description" content="@yield('meta_description', 'Cloud-based accounting and tax compliance platform built for Nigerian SMEs. Automate VAT, WHT, PAYE and manage your books with ease.')">
     <meta name="keywords" content="accounting software Nigeria, tax compliance software Nigeria, VAT automation Nigeria, SME accounting platform, Nigerian payroll software, NRS compliance">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="@yield('robots', 'index, follow')">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta name="theme-color" content="#0A1A2F">
 
@@ -55,8 +55,8 @@
     <link rel="stylesheet" href="{{ asset('build/public.css') }}?v={{ @filemtime(public_path('build/public.css')) }}">
 
     {{-- Alpine.js (collapse plugin must load before Alpine) --}}
-    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/vendor/alpine-collapse-3.17.6.min.js') }}"></script>
+    <script defer src="{{ asset('js/vendor/alpine-3.17.6.min.js') }}"></script>
 
     {{-- Interactive product tour (screenshot carousel) --}}
     <script src="{{ asset('js/image-tour.js') }}"></script>

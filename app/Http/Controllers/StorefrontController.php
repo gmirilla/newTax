@@ -158,8 +158,22 @@ class StorefrontController extends Controller
         return view('storefront.checkout', ['tenant' => $tenant, 'lines' => $lines, 'storefront' => $tenant->storefront]);
     }
 
+    /** Cloudflare Turnstile, when configured (see TurnstileVerifier); passes everyone when it is not. */
+    private function failedBotCheck(Request $request): ?RedirectResponse
+    {
+        if (app(\App\Services\TurnstileVerifier::class)->verify($request->input('cf-turnstile-response'), $request->ip())) {
+            return null;
+        }
+
+        return back()->withInput()->with('error', 'We could not confirm you are not a robot. Please try again.');
+    }
+
     public function placeOrder(Request $request, Tenant $tenant): RedirectResponse
     {
+        if ($failed = $this->failedBotCheck($request)) {
+            return $failed;
+        }
+
         $order = $this->createOrderFromCart($request, $tenant, StorefrontOrder::CHANNEL_WEB);
 
         if (!$order) {
@@ -172,6 +186,10 @@ class StorefrontController extends Controller
 
     public function placeOrderViaWhatsapp(Request $request, Tenant $tenant): RedirectResponse
     {
+        if ($failed = $this->failedBotCheck($request)) {
+            return $failed;
+        }
+
         $storefront = $tenant->storefront;
 
         if (!$storefront || !$storefront->whatsapp_number) {

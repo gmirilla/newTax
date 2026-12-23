@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('page-title', 'Admin') — AccountTaxNG Platform</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/vendor/alpine-3.17.6.min.js') }}"></script>
     <style>[x-cloak]{display:none!important}</style>
 </head>
 <body class="bg-gray-100 min-h-screen">
@@ -52,6 +52,7 @@
                       {{ request()->routeIs('superadmin.notifications*') ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white' }}">
                 <span>🔔</span>Notifications
             </a>
+            {!! $navItem('superadmin.directory.index', 'Shop Directory', '🛍️') !!}
             {!! $navItem('superadmin.audit-logs', 'Audit Logs', '📋') !!}
             {!! $navItem('superadmin.backups.index', 'Backups', '💾') !!}
             {!! $navItem('superadmin.database.export', 'DB Export', '📦') !!}

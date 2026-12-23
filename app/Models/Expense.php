@@ -30,6 +30,33 @@ class Expense extends Model
         'net_payable'    => 'decimal:2',
     ];
 
+    /** Where the receipt file lives: the private disk now, the public one for files saved before that. */
+    public function receiptDisk(): ?string
+    {
+        if (! $this->receipt_path) {
+            return null;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (\Illuminate\Support\Facades\Storage::disk($disk)->exists($this->receipt_path)) {
+                return $disk;
+            }
+        }
+
+        return null;
+    }
+
+    public function deleteReceiptFile(): void
+    {
+        if (! $this->receipt_path) {
+            return;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            \Illuminate\Support\Facades\Storage::disk($disk)->delete($this->receipt_path);
+        }
+    }
+
     protected static function booted(): void
     {
         // Confines route-model binding and lookups to the current tenant (prevents IDOR).

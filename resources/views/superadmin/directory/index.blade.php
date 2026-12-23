@@ -1,0 +1,61 @@
+@extends('superadmin.layout')
+@section('page-title', 'Shop Directory')
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-wrap gap-2">
+        @foreach(['pending' => 'Pending', 'approved' => 'Live', 'rejected' => 'Rejected', 'suspended' => 'Suspended'] as $key => $label)
+        <a href="{{ route('superadmin.directory.index', ['tab' => $key]) }}"
+           class="px-4 py-1.5 rounded-full text-sm font-medium {{ $tab === $key ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600' }}">
+            {{ $label }} ({{ $counts[$key] ?? 0 }})
+        </a>
+        @endforeach
+    </div>
+
+    <div class="space-y-4">
+        @forelse($listings as $l)
+        <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="font-semibold text-gray-900">{{ $l->directory_name }}</h3>
+                    <p class="text-sm text-gray-500">{{ $l->tenant?->name }} &middot; {{ $l->directory_city }}, {{ $l->directory_state }} &middot; {{ config('directory.categories.' . $l->directory_category) }}</p>
+                    @if($l->directory_tagline)<p class="text-sm text-gray-700 mt-1">{{ $l->directory_tagline }}</p>@endif
+                    @if($l->directory_keywords)<p class="text-xs text-gray-400 mt-1">Keywords: {{ $l->directory_keywords }}</p>@endif
+                    <p class="text-sm text-gray-600 mt-2 max-w-2xl">{{ $l->description }}</p>
+                    <p class="text-xs text-gray-400 mt-2">
+                        {{ $itemCounts[$l->id] ?? 0 }} published items
+                        @if($l->tenant) &middot; <a href="{{ route('storefront.index', $l->tenant->slug) }}" target="_blank" rel="noopener" class="text-indigo-600 underline">Open shop</a>@endif
+                        @if($l->directory_submitted_at) &middot; Submitted {{ $l->directory_submitted_at->diffForHumans() }}@endif
+                    </p>
+                    @if($l->directory_review_note)<p class="text-xs text-red-600 mt-1">Note: {{ $l->directory_review_note }}</p>@endif
+                </div>
+
+                <div class="flex flex-col gap-2 w-full sm:w-64">
+                    @if($tab === 'pending')
+                    <form method="POST" action="{{ route('superadmin.directory.approve', $l->id) }}">@csrf
+                        <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Approve</button>
+                    </form>
+                    @endif
+                    @if(in_array($tab, ['pending', 'approved']))
+                    <form method="POST" action="{{ route('superadmin.directory.' . ($tab === 'pending' ? 'reject' : 'suspend'), $l->id) }}" class="space-y-1">@csrf
+                        <input type="text" name="note" required maxlength="1000" placeholder="Reason (sent to the owner)"
+                               class="w-full rounded-lg border-gray-200 text-sm">
+                        <button class="w-full px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">{{ $tab === 'pending' ? 'Reject' : 'Suspend' }}</button>
+                    </form>
+                    @endif
+                    @if($tab === 'suspended')
+                    <form method="POST" action="{{ route('superadmin.directory.reinstate', $l->id) }}">@csrf
+                        <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Reinstate</button>
+                    </form>
+                    @endif
+                </div>
+            </div>
+        </div>
+        @empty
+        <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-sm text-gray-500">Nothing here.</div>
+        @endforelse
+    </div>
+
+    {{ $listings->links() }}
+</div>
+@endsection

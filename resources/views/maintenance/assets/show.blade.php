@@ -38,16 +38,14 @@
                 'Operator'      => $asset->assignedOperator?->name,
                 'Purchase Date' => $asset->purchase_date?->format('d M Y'),
                 'Warranty Exp.' => $asset->warranty_expiry
-                    ? ($asset->warranty_expiry->isPast()
-                        ? '<span class="text-red-600">'.$asset->warranty_expiry->format('d M Y').' (Expired)</span>'
-                        : $asset->warranty_expiry->format('d M Y'))
+                    ? $asset->warranty_expiry->format('d M Y') . ($asset->warranty_expiry->isPast() ? ' (Expired)' : '')
                     : null,
                 'PM Interval'   => $asset->maintenance_interval_days ? $asset->maintenance_interval_days . ' days' : null,
             ] as $label => $value)
             @if($value)
             <div class="flex justify-between text-sm">
                 <span class="text-gray-500">{{ $label }}</span>
-                <span class="font-medium text-gray-800 text-right">{!! $value !!}</span>
+                <span class="font-medium text-right {{ $label === 'Warranty Exp.' && $asset->warranty_expiry?->isPast() ? 'text-red-600' : 'text-gray-800' }}">{{ $value }}</span>
             </div>
             @endif
             @endforeach

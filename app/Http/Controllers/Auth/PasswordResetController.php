@@ -25,6 +25,11 @@ class PasswordResetController extends Controller
 
     public function sendResetLink(Request $request): RedirectResponse
     {
+        // Shared client-proxy and system accounts have no owner who could reset them.
+        if (\App\Models\User::where('email', (string) $request->input('email'))->where(fn ($q) => $q->where('is_partner_proxy', true)->orWhere('is_system', true))->exists()) {
+            return back()->with('status', $this->genericSentMessage());
+        }
+
         // Honeypot: a hidden "website" field only an automated submission would fill in.
         // Treat a failed Turnstile check the same way — never reveal bot detection to the caller.
         if ($request->filled('website') || !$this->turnstile->verify($request->input('cf-turnstile-response'), $request->ip())) {
@@ -60,6 +65,7 @@ class PasswordResetController extends Controller
             $data,
             function ($user) use ($data) {
                 $user->update(['password' => Hash::make($data['password'])]);
+                \App\Support\SessionRevoker::afterPasswordChange($user);
             }
         );
 

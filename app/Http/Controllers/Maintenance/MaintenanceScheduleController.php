@@ -35,7 +35,7 @@ class MaintenanceScheduleController extends Controller
     {
         $assets      = MaintenanceAsset::where('status', '!=', MaintenanceAsset::STATUS_RETIRED)
             ->orderBy('asset_name')->get();
-        $technicians = User::where('is_active', true)->orderBy('name')->get();
+        $technicians = User::where('tenant_id', auth()->user()->tenant_id)->where('is_active', true)->orderBy('name')->get();
         $preAsset    = $request->input('asset_id');
 
         return view('maintenance.schedules.create', compact('assets', 'technicians', 'preAsset'));
@@ -54,7 +54,7 @@ class MaintenanceScheduleController extends Controller
             'next_due_date'           => 'required|date',
             'estimated_hours'         => 'nullable|numeric|min:0.1|max:999',
             'checklist'               => 'nullable|string',
-            'assigned_technician_id'  => 'nullable|exists:users,id',
+            'assigned_technician_id'  => ['nullable', \App\Support\TenantRule::exists('users')],
             'is_active'               => 'boolean',
         ]);
 

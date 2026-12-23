@@ -39,11 +39,8 @@ class Quote extends Model
 
     protected static function booted(): void
     {
-        static::addGlobalScope('tenant', function ($query) {
-            if (app()->bound('currentTenant')) {
-                $query->where('quotes.tenant_id', app('currentTenant')->id);
-            }
-        });
+        // Also applies during route-model binding, before the tenant middleware has run (see CurrentTenantScope).
+        static::addGlobalScope('tenant', new \App\Models\Scopes\CurrentTenantScope());
 
         static::creating(function (Quote $quote) {
             if (empty($quote->public_token)) {

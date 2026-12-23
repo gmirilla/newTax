@@ -9,8 +9,8 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     {{-- Collapse plugin must load before Alpine --}}
-    <script defer src="https://unpkg.com/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/vendor/alpine-collapse-3.17.6.min.js') }}"></script>
+    <script defer src="{{ asset('js/vendor/alpine-3.17.6.min.js') }}"></script>
 
     {{-- Interactive tour engine --}}
     <script src="{{ asset('js/tour.js') }}"></script>
