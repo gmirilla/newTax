@@ -120,12 +120,16 @@ class QuoteController extends Controller
 
     public function show(Quote $quote): View
     {
+        $this->authorize('view', $quote);
+
         $quote->load(['customer', 'items', 'creator', 'tenant', 'convertedInvoice']);
         return view('quotes.show', compact('quote'));
     }
 
     public function edit(Quote $quote): View
     {
+        $this->authorize('update', $quote);
+
         if (!$quote->isEditable()) {
             return redirect()->route('quotes.show', $quote)
                 ->with('error', 'Only draft or sent quotes can be edited.');
@@ -142,6 +146,8 @@ class QuoteController extends Controller
 
     public function update(Request $request, Quote $quote): RedirectResponse
     {
+        $this->authorize('update', $quote);
+
         if (!$quote->isEditable()) {
             return back()->with('error', 'Only draft or sent quotes can be edited.');
         }
@@ -198,6 +204,8 @@ class QuoteController extends Controller
 
     public function destroy(Quote $quote): RedirectResponse
     {
+        $this->authorize('delete', $quote);
+
         if ($quote->status === 'accepted') {
             return back()->with('error', 'Cannot delete an accepted quote.');
         }
@@ -207,6 +215,8 @@ class QuoteController extends Controller
 
     public function send(Quote $quote): RedirectResponse
     {
+        $this->authorize('update', $quote);
+
         if (!in_array($quote->status, ['draft', 'sent'])) {
             return back()->with('error', 'Only draft quotes can be marked as sent.');
         }
@@ -232,6 +242,8 @@ class QuoteController extends Controller
 
     public function decline(Quote $quote): RedirectResponse
     {
+        $this->authorize('update', $quote);
+
         if (!in_array($quote->status, ['sent', 'draft'])) {
             return back()->with('error', 'Only active quotes can be declined.');
         }
@@ -244,6 +256,8 @@ class QuoteController extends Controller
      */
     public function accept(Quote $quote): RedirectResponse
     {
+        $this->authorize('update', $quote);
+
         if ($quote->status === 'accepted') {
             return redirect()->route('invoices.show', $quote->converted_invoice_id)
                 ->with('error', 'This quote has already been converted to an invoice.');
@@ -390,6 +404,8 @@ class QuoteController extends Controller
 
     public function downloadPdf(Quote $quote)
     {
+        $this->authorize('view', $quote);
+
         $quote->load(['customer', 'items', 'tenant']);
 
         $accent     = $quote->tenant->accentColor();

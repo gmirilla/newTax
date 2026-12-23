@@ -39,6 +39,12 @@
                 </div>
             </div>
 
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Current password <span class="text-gray-400 font-normal">(only needed to change your email)</span></label>
+                <input type="password" name="current_password" autocomplete="current-password"
+                       class="mt-1 block w-full sm:w-1/2 rounded-md border-gray-300 shadow-sm text-sm focus:ring-green-500 focus:border-green-500">
+            </div>
+
             <div class="flex justify-end pt-2">
                 <button type="submit"
                         class="px-5 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700">

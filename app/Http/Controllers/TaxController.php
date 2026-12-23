@@ -62,6 +62,8 @@ class TaxController extends Controller
 
     public function vatFiled(Request $request, VatReturn $vatReturn)
     {
+        $this->authorize('update', $vatReturn);
+
         $request->validate([
             'filing_reference' => 'required|string|max:100',
             'filed_date'       => 'required|date',
@@ -83,6 +85,8 @@ class TaxController extends Controller
      */
     public function vatPaid(Request $request, VatReturn $vatReturn): RedirectResponse
     {
+        $this->authorize('update', $vatReturn);
+
         if ($vatReturn->status !== 'filed') {
             return back()->with('error', 'Only a filed return can be marked as paid.');
         }
@@ -134,6 +138,8 @@ class TaxController extends Controller
 
     public function vatAmend(Request $request, VatReturn $vatReturn): RedirectResponse
     {
+        $this->authorize('update', $vatReturn);
+
         $request->validate(['reason' => 'required|string|max:500']);
 
         if ($vatReturn->status === 'paid') {
@@ -163,7 +169,7 @@ class TaxController extends Controller
 
     public function whtRemit(Request $request, \App\Models\WhtRecord $whtRecord): RedirectResponse
     {
-        $this->authorize('update', $whtRecord->tenant);
+        $this->authorize('update', $whtRecord);
 
         $whtRecord->update([
             'filing_status'    => 'remitted',
@@ -206,6 +212,8 @@ class TaxController extends Controller
 
     public function citFiled(Request $request, CitRecord $citRecord)
     {
+        $this->authorize('update', $citRecord);
+
         $request->validate([
             'filing_reference' => 'required|string|max:100',
             'filed_date'       => 'required|date',

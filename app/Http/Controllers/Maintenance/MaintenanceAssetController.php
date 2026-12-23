@@ -45,7 +45,7 @@ class MaintenanceAssetController extends Controller
     public function create()
     {
         $categories = MaintenanceAssetCategory::where('is_active', true)->orderBy('name')->get();
-        $operators  = User::where('is_active', true)->orderBy('name')->get();
+        $operators  = User::where('tenant_id', auth()->user()->tenant_id)->where('is_active', true)->orderBy('name')->get();
         return view('maintenance.assets.create', compact('categories', 'operators'));
     }
 
@@ -55,14 +55,14 @@ class MaintenanceAssetController extends Controller
 
         $data = $request->validate([
             'asset_name'                => 'required|string|max:150',
-            'category_id'               => 'nullable|exists:maintenance_asset_categories,id',
+            'category_id'               => ['nullable', \App\Support\TenantRule::exists('maintenance_asset_categories')],
             'serial_number'             => 'nullable|string|max:100',
             'manufacturer'              => 'nullable|string|max:100',
             'model'                     => 'nullable|string|max:100',
             'purchase_date'             => 'nullable|date',
             'warranty_expiry'           => 'nullable|date',
             'location'                  => 'nullable|string|max:150',
-            'assigned_operator_id'      => 'nullable|exists:users,id',
+            'assigned_operator_id'      => ['nullable', \App\Support\TenantRule::exists('users')],
             'maintenance_interval_days' => 'nullable|integer|min:1',
             'status'                    => 'required|in:active,running,under_maintenance,breakdown,retired',
             'notes'                     => 'nullable|string|max:2000',
@@ -90,10 +90,6 @@ class MaintenanceAssetController extends Controller
 
         $openWorkOrders    = $asset->workOrders->whereNotIn('status', ['closed', 'completed']);
         $recentWorkOrders  = $asset->workOrders->sortByDesc('created_at')->take(10);
-        $totalCost         = $asset->workOrders
-            ->join('maintenance_costs')
-            ->sum('total_cost');
-
         $costRecord = \App\Models\MaintenanceCost::withoutGlobalScope('tenant')
             ->where('asset_id', $asset->id)
             ->selectRaw('SUM(total_cost) as total, SUM(labor_cost) as labor, SUM(parts_cost) as parts')
@@ -109,7 +105,7 @@ class MaintenanceAssetController extends Controller
         $this->authorize('update', $asset);
 
         $categories = MaintenanceAssetCategory::where('is_active', true)->orderBy('name')->get();
-        $operators  = User::where('is_active', true)->orderBy('name')->get();
+        $operators  = User::where('tenant_id', auth()->user()->tenant_id)->where('is_active', true)->orderBy('name')->get();
 
         return view('maintenance.assets.edit', compact('asset', 'categories', 'operators'));
     }
@@ -120,14 +116,14 @@ class MaintenanceAssetController extends Controller
 
         $data = $request->validate([
             'asset_name'                => 'required|string|max:150',
-            'category_id'               => 'nullable|exists:maintenance_asset_categories,id',
+            'category_id'               => ['nullable', \App\Support\TenantRule::exists('maintenance_asset_categories')],
             'serial_number'             => 'nullable|string|max:100',
             'manufacturer'              => 'nullable|string|max:100',
             'model'                     => 'nullable|string|max:100',
             'purchase_date'             => 'nullable|date',
             'warranty_expiry'           => 'nullable|date',
             'location'                  => 'nullable|string|max:150',
-            'assigned_operator_id'      => 'nullable|exists:users,id',
+            'assigned_operator_id'      => ['nullable', \App\Support\TenantRule::exists('users')],
             'maintenance_interval_days' => 'nullable|integer|min:1',
             'status'                    => 'required|in:active,running,under_maintenance,breakdown,retired',
             'notes'                     => 'nullable|string|max:2000',

@@ -9,6 +9,11 @@ class FirmClientLinkPolicy
 {
     public function enter(User $user, FirmClientLink $link): bool
     {
+        // A shared proxy account, or someone already inside a client, must not hop on to a third company.
+        if ($user->is_partner_proxy || session()->has('partner_origin_user_id')) {
+            return false;
+        }
+
         return $user->tenant_id == $link->firm_tenant_id && $user->isAccountant() && $link->isActive();
     }
 

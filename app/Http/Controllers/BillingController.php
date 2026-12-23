@@ -9,6 +9,7 @@ use App\Services\PaystackService;
 use App\Services\ReferralService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -248,31 +249,52 @@ class BillingController extends Controller
             ? \Carbon\Carbon::parse($keepExpiry)
             : ($billingCycle === 'yearly' ? now()->addDays(365) : now()->addDays(31));
 
-        $tenant->assignPlan($plan, 'active', $expiresAt);
-
-        // Persist Paystack identifiers and billing cycle
-        $updates = ['billing_cycle' => $billingCycle];
-        if ($code = $data['customer']['customer_code'] ?? null) {
-            $updates['paystack_customer_id'] = $code;
-        }
-        if ($sub = $data['plan_object']['subscriptions'][0]['subscription_code'] ?? null) {
-            $updates['paystack_subscription_code'] = $sub;
-        }
-        $tenant->update($updates);
-
-        // Log the payment locally
         $creditApplied = (float) ($data['metadata']['credit_applied'] ?? 0);
-        $payment = $tenant->subscriptionPayments()->create([
-            'plan_id'            => $plan->id,
-            'paystack_reference' => $reference,
-            'amount'             => ($data['amount'] ?? 0) / 100,
-            'currency'           => $data['currency'] ?? 'NGN',
-            'type'               => $isUpgrade ? 'upgrade_proration' : 'subscription',
-            'billing_cycle'      => $billingCycle,
-            'status'             => 'success',
-            'paid_at'            => now(),
-            'metadata'           => $creditApplied > 0 ? ['credit_applied' => $creditApplied] : null,
-        ]);
+
+        // One transaction: a reference that is already recorded (by the webhook, or an earlier visit
+        // to this page) must not extend the subscription again.
+        try {
+        $payment = DB::transaction(function () use ($tenant, $plan, $expiresAt, $billingCycle, $data, $reference, $isUpgrade, $creditApplied) {
+            // The unique reference is claimed first; a second claim fails here, before anything changes.
+            if (\App\Models\SubscriptionPayment::where('paystack_reference', $reference)->lockForUpdate()->exists()) {
+                return null;
+            }
+
+            $payment = $tenant->subscriptionPayments()->create([
+                'plan_id'            => $plan->id,
+                'paystack_reference' => $reference,
+                'amount'             => ($data['amount'] ?? 0) / 100,
+                'currency'           => $data['currency'] ?? 'NGN',
+                'type'               => $isUpgrade ? 'upgrade_proration' : 'subscription',
+                'billing_cycle'      => $billingCycle,
+                'status'             => 'success',
+                'paid_at'            => now(),
+                'metadata'           => $creditApplied > 0 ? ['credit_applied' => $creditApplied] : null,
+            ]);
+
+            $tenant->assignPlan($plan, 'active', $expiresAt);
+
+            // Persist Paystack identifiers and billing cycle
+            $updates = ['billing_cycle' => $billingCycle];
+            if ($code = $data['customer']['customer_code'] ?? null) {
+                $updates['paystack_customer_id'] = $code;
+            }
+            if ($sub = $data['plan_object']['subscriptions'][0]['subscription_code'] ?? null) {
+                $updates['paystack_subscription_code'] = $sub;
+            }
+            $tenant->update($updates);
+
+            return $payment;
+        });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            // Two requests with the same reference at once: the loser changes nothing.
+            $payment = null;
+        }
+
+        if ($payment === null) {
+            return redirect()->route('billing')
+                ->with('success', 'This payment has already been applied to your subscription.');
+        }
 
         if ($creditApplied > 0) {
             ($ledgerId = (int) ($data['metadata']['credit_ledger_id'] ?? 0))

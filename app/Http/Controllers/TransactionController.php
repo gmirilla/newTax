@@ -217,7 +217,7 @@ class TransactionController extends Controller
             'net_payable'    => $request->amount - $whtAmount,
             'status'         => 'pending',
             'receipt_path'   => $request->hasFile('receipt')
-                ? $request->file('receipt')->store("receipts/{$tenant->id}", 'public')
+                ? $request->file('receipt')->store("receipts/{$tenant->id}", 'local')
                 : null,
             'notes'          => $request->notes,
             'created_by'     => Auth::id(),
@@ -287,10 +287,10 @@ class TransactionController extends Controller
         $receiptPath = $expense->receipt_path;
         if ($request->hasFile('receipt')) {
             if ($receiptPath) {
-                Storage::disk('public')->delete($receiptPath);
+                $expense->deleteReceiptFile();
             }
             $receiptPath = $request->file('receipt')
-                ->store("receipts/{$expense->tenant_id}", 'public');
+                ->store("receipts/{$expense->tenant_id}", 'local');
         }
 
         $expense->update([
@@ -315,15 +315,26 @@ class TransactionController extends Controller
             ->with('success', 'Expense updated.');
     }
 
+    /** Receipts are private: only signed-in members of the owning company can open them. */
+    public function receipt(Expense $expense)
+    {
+        $disk = $expense->receiptDisk();
+        abort_unless($disk, 404);
+
+        return Storage::disk($disk)->response($expense->receipt_path, null, [
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function destroyExpense(Expense $expense): RedirectResponse
     {
         if (!in_array($expense->status, ['pending', 'rejected'])) {
             return back()->with('error', 'Only pending or rejected expenses can be deleted.');
         }
 
-        if ($expense->receipt_path) {
-            Storage::disk('public')->delete($expense->receipt_path);
-        }
+        $expense->deleteReceiptFile();
 
         $expense->delete();
 

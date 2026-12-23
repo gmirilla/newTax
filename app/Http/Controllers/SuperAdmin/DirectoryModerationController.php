@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers\SuperAdmin;
+
+use App\Http\Controllers\Controller;
+use App\Mail\DirectoryListingDecision;
+use App\Models\AuditLog;
+use App\Models\Storefront;
+use App\Services\DirectoryService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\View\View;
+
+class DirectoryModerationController extends Controller
+{
+    public function index(Request $request, DirectoryService $directory): View
+    {
+        $tab = in_array($request->query('tab'), ['pending', 'approved', 'rejected', 'suspended'], true)
+            ? $request->query('tab') : 'pending';
+
+        $listings = Storefront::withoutGlobalScope('tenant')
+            ->with('tenant:id,name,slug,email')
+            ->where('directory_status', $tab)
+            ->orderBy('directory_submitted_at')
+            ->paginate(20)->withQueryString();
+
+        $counts = Storefront::withoutGlobalScope('tenant')
+            ->whereIn('directory_status', ['pending', 'approved', 'rejected', 'suspended'])
+            ->selectRaw('directory_status, COUNT(*) as total')
+            ->groupBy('directory_status')->pluck('total', 'directory_status');
+
+        $itemCounts = $listings->getCollection()->mapWithKeys(
+            fn (Storefront $s) => [$s->id => $s->tenant ? $directory->publishedItemCount($s->tenant) : 0]
+        );
+
+        return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts'));
+    }
+
+    public function approve(Request $request, int $storefront): RedirectResponse
+    {
+        $listing = $this->find($storefront);
+        abort_unless($listing->directory_opt_in && $listing->directory_status === Storefront::DIR_PENDING, 422, 'Only a pending listing can be approved.');
+
+        return $this->transition($request, $listing, Storefront::DIR_APPROVED, null, 'directory_listing_approved');
+    }
+
+    public function reject(Request $request, int $storefront): RedirectResponse
+    {
+        $listing = $this->find($storefront);
+        $note    = $request->validate(['note' => 'required|string|max:1000'])['note'];
+        abort_unless($listing->directory_status === Storefront::DIR_PENDING, 422, 'Only a pending listing can be rejected.');
+
+        return $this->transition($request, $listing, Storefront::DIR_REJECTED, $note, 'directory_listing_rejected');
+    }
+
+    public function suspend(Request $request, int $storefront): RedirectResponse
+    {
+        $listing = $this->find($storefront);
+        $note    = $request->validate(['note' => 'required|string|max:1000'])['note'];
+        abort_unless($listing->directory_status === Storefront::DIR_APPROVED, 422, 'Only a live listing can be suspended.');
+
+        return $this->transition($request, $listing, Storefront::DIR_SUSPENDED, $note, 'directory_listing_suspended');
+    }
+
+    public function reinstate(Request $request, int $storefront): RedirectResponse
+    {
+        $listing = $this->find($storefront);
+        abort_unless($listing->directory_status === Storefront::DIR_SUSPENDED, 422, 'Only a suspended listing can be reinstated.');
+
+        return $this->transition($request, $listing, Storefront::DIR_APPROVED, null, 'directory_listing_reinstated');
+    }
+
+    private function find(int $id): Storefront
+    {
+        return Storefront::withoutGlobalScope('tenant')->with('tenant')->findOrFail($id);
+    }
+
+    private function transition(Request $request, Storefront $listing, string $to, ?string $note, string $event): RedirectResponse
+    {
+        $from = $listing->directory_status;
+
+        $listing->directory_status      = $to;
+        $listing->directory_review_note = $note;
+        $listing->directory_reviewed_by = $request->user()->id;
+        if ($to === Storefront::DIR_APPROVED && $from === Storefront::DIR_PENDING) {
+            $listing->directory_approved_at = now();
+        }
+        $listing->save();
+
+        AuditLog::record(
+            $event,
+            $listing,
+            ['directory_status' => $from],
+            ['directory_status' => $to, 'note' => $note],
+            'directory',
+            $listing->tenant_id,
+        );
+
+        if ($listing->tenant?->email) {
+            Mail::to($listing->tenant->email)->send(new DirectoryListingDecision($listing->tenant, $event, $note));
+        }
+
+        return back()->with('success', 'Listing updated.');
+    }
+}

@@ -291,7 +291,7 @@
                         <td class="px-4 py-3 text-xs font-mono text-gray-500">
                             {{ $expense->reference }}
                             @if($expense->receipt_path)
-                                <a href="{{ Storage::url($expense->receipt_path) }}" target="_blank"
+                                <a href="{{ route('transactions.expenses.receipt', $expense) }}" target="_blank"
                                    title="View receipt" class="ml-1 text-gray-400 hover:text-green-600">📎</a>
                             @endif
                         </td>

@@ -194,35 +194,41 @@ class DatabaseImport extends Command
 
     private function extractFiles(ZipArchive $zip): void
     {
-        $publicPath = storage_path('app/public');
-        $prefix     = 'files/public/';
-        $extracted  = 0;
+        // zip prefix => folder it is restored into
+        $targets = [
+            'files/public/'  => storage_path('app/public'),
+            'files/private/' => storage_path('app/private'),
+        ];
+        $extracted = 0;
 
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $entry = $zip->getNameIndex($i);
 
-            if (!str_starts_with($entry, $prefix)) {
-                continue;
+            foreach ($targets as $prefix => $root) {
+                if (!str_starts_with($entry, $prefix)) {
+                    continue;
+                }
+
+                $relative = substr($entry, strlen($prefix));
+
+                if (str_ends_with($entry, '/') || $relative === '' || str_contains($relative, '..')) {
+                    continue 2;
+                }
+
+                $targetPath = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+                $targetDir  = dirname($targetPath);
+
+                if (!is_dir($targetDir)) {
+                    mkdir($targetDir, 0755, true);
+                }
+
+                file_put_contents($targetPath, $zip->getFromIndex($i));
+                $extracted++;
+                continue 2;
             }
-
-            $relative = substr($entry, strlen($prefix));
-
-            if (str_ends_with($entry, '/') || $relative === '') {
-                continue;
-            }
-
-            $targetPath = $publicPath . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
-            $targetDir  = dirname($targetPath);
-
-            if (!is_dir($targetDir)) {
-                mkdir($targetDir, 0755, true);
-            }
-
-            file_put_contents($targetPath, $zip->getFromIndex($i));
-            $extracted++;
         }
 
-        $this->line("  ✓ {$extracted} files extracted to storage/app/public/");
+        $this->line("  ✓ {$extracted} files extracted to storage/app/");
     }
 
     private function formatBytes(int $bytes): string

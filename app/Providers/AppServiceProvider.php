@@ -64,11 +64,27 @@ class AppServiceProvider extends ServiceProvider
             fn ($token, bool $isValid) => $isValid && $token->abilities !== [\App\Http\Middleware\MetricsTokenMiddleware::ABILITY]
         );
 
+        // Exports must never turn user-typed text into live spreadsheet formulas.
+        \PhpOffice\PhpSpreadsheet\Cell\Cell::setValueBinder(new \App\Support\SafeValueBinder());
+
+        \Illuminate\Support\Facades\Event::subscribe(\App\Listeners\RecordSecurityEvents::class);
+
+        // API sign-in: few guesses per account, and a wider cap per address.
+        \Illuminate\Support\Facades\RateLimiter::for('api-login', fn (\Illuminate\Http\Request $request) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(5)->by('api-login:' . strtolower((string) $request->input('email')) . '|' . $request->ip()),
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('api-login-ip:' . $request->ip()),
+        ]);
+
         // Policies
         Gate::policy(Account::class, AccountPolicy::class);
         Gate::policy(BankAccount::class, BankAccountPolicy::class);
         Gate::policy(Bom::class, BomPolicy::class);
         Gate::policy(Invoice::class, InvoicePolicy::class);
+        Gate::policy(\App\Models\Payroll::class, \App\Policies\PayrollPolicy::class);
+        Gate::policy(\App\Models\Quote::class, \App\Policies\QuotePolicy::class);
+        Gate::policy(\App\Models\VatReturn::class, \App\Policies\TaxRecordPolicy::class);
+        Gate::policy(\App\Models\WhtRecord::class, \App\Policies\TaxRecordPolicy::class);
+        Gate::policy(\App\Models\CitRecord::class, \App\Policies\TaxRecordPolicy::class);
         Gate::policy(ProductionOrder::class, ProductionOrderPolicy::class);
         Gate::policy(InventoryCategory::class, InventoryCategoryPolicy::class);
         Gate::policy(InventoryItem::class, InventoryItemPolicy::class);

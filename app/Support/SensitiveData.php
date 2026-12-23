@@ -12,7 +12,8 @@ class SensitiveData
      * form field (e.g. a payment gateway's "webhook_secret") is covered without being listed.
      */
     private const PATTERN = '/password|passwd|secret|token|api_?key|private_?key|encryption_?key|certificate'
-        . '|^public_key$|^service_id$|^bvn$|^pin$|^otp$|^cvv$/i';
+        . '|^public_key$|^service_id$|^bvn$|^pin$|^otp$|^cvv$'
+        . '|account_?number|salary|_allowances?$|^nhis_amount$|^annual_rent$/i';
 
     public static function isSensitive(string $field): bool
     {

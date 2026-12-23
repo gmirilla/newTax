@@ -29,10 +29,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'audit'       => AuditLogMiddleware::class,
             'superadmin'  => SuperAdminMiddleware::class,
             'plan'        => RequiresPlan::class,
+            'module'      => \App\Http\Middleware\RequiresModuleAccess::class,
             'storefront.enabled' => EnsureStorefrontEnabled::class,
         ]);
 
         $middleware->web(append: [CaptureUtmParams::class, \App\Http\Middleware\NoIndexPrivatePages::class]);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         // Apply CSRF protection to web routes
         $middleware->validateCsrfTokens(except: [

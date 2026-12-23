@@ -50,6 +50,16 @@ class InviteController extends Controller
                 ->with('error', 'This invitation can no longer be accepted — the account has reached its user limit. Ask your admin to upgrade the plan.');
         }
 
+        // An invite may only bring back someone who already belongs to (or was removed from) a company.
+        // It must never take over a live account in another company, or a platform, partner-proxy or system account.
+        if ($existingUser && (
+            $existingUser->is_superadmin || $existingUser->is_partner_proxy || $existingUser->is_system
+            || ($existingUser->is_active && $existingUser->tenant_id && $existingUser->tenant_id != $invite->tenant_id)
+        )) {
+            return redirect()->route('login')
+                ->with('error', 'This invitation cannot be accepted because the email already belongs to another account.');
+        }
+
         // If this email already has an account (e.g. previously removed), reactivate it
         $user = $existingUser;
 

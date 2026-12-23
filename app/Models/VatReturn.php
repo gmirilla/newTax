@@ -33,6 +33,12 @@ class VatReturn extends Model
         'amount_paid'     => 'decimal:2',
     ];
 
+    protected static function booted(): void
+    {
+        // Also applies during route-model binding, before the tenant middleware has run (see CurrentTenantScope).
+        static::addGlobalScope('tenant', new \App\Models\Scopes\CurrentTenantScope());
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);

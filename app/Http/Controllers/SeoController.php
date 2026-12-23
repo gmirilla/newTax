@@ -43,6 +43,10 @@ class SeoController extends Controller
             $urls[] = ['loc' => route($name), 'priority' => $name === 'home' ? '1.0' : '0.7'];
         }
 
+        if (app(\App\Services\DirectoryService::class)->liveCount() > 0) {
+            $urls[] = ['loc' => route('directory.index'), 'priority' => '0.6'];
+        }
+
         // Public shops that are switched on, plus their published products and services.
         $tenants = Tenant::query()
             ->where('is_active', true)
