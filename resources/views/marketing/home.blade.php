@@ -294,6 +294,49 @@
 </section>
 
 {{-- ═══════════════════════════════════════════════════════ --}}
+{{-- SHOP DIRECTORY                                          --}}
+{{-- ═══════════════════════════════════════════════════════ --}}
+<section class="py-20 lg:py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-2 gap-10 items-center">
+            <div>
+                <span class="section-badge mb-4 inline-flex">New: Shop Directory</span>
+                <h2 class="font-display text-3xl lg:text-4xl font-800 text-[#0A1A2F] leading-tight">Get found by new customers</h2>
+                <p class="mt-4 text-[#64748B] leading-relaxed">
+                    Selling online with the AccountTaxNG storefront? List your shop in our public directory so shoppers can find you by name, category or state. It is optional, included in your plan, and every listing is reviewed before it goes live.
+                </p>
+                <ul class="mt-6 space-y-3">
+                    @foreach(['You choose what shoppers see: WhatsApp, phone and pickup address are each your call','Searchable by shop name, product keywords, category and state','Remove your listing at any time with one click'] as $point)
+                    <li class="flex items-start gap-3 text-sm text-[#475569]">
+                        <svg class="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        {{ $point }}
+                    </li>
+                    @endforeach
+                </ul>
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a href="{{ route('directory.index') }}" class="btn-gold inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-700">Browse the directory</a>
+                    <a href="{{ route('marketing.pricing') }}" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-700 border border-slate-200 text-[#0A1A2F]">See plans with a storefront</a>
+                </div>
+            </div>
+            <div class="bg-[#F5F7FA] rounded-3xl p-8 border border-slate-100">
+                <div class="space-y-3">
+                    @foreach([['Bola Bakery','Food & Beverages · Ikeja, Lagos'],['Wuse Gadgets','Electronics & Gadgets · Wuse, FCT'],['Kano Fabrics','Fashion & Clothing · Kano, Kano']] as [$n,$m])
+                    <div class="bg-white rounded-2xl border border-slate-100 p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-[#0A1A2F] text-sm">{{ $n }}</p>
+                            <p class="text-xs text-slate-500">{{ $m }}</p>
+                        </div>
+                        <span class="text-xs font-medium px-3 py-1.5 rounded-lg bg-[#0A1A2F] text-white">Visit shop</span>
+                    </div>
+                    @endforeach
+                </div>
+                <p class="mt-4 text-xs text-slate-400 text-center">Illustration only. Example shop names.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ═══════════════════════════════════════════════════════ --}}
 {{-- PRICING TEASER                                          --}}
 {{-- ═══════════════════════════════════════════════════════ --}}
 @if($plans->isNotEmpty())

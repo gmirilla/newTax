@@ -175,6 +175,14 @@ class ShopDirectoryTest extends TestCase
         $this->get(route('sitemap'))->assertSee(route('directory.index'));
     }
 
+    public function test_home_page_and_navbar_link_to_the_directory(): void
+    {
+        $html = $this->get(route('home'))->assertOk()->assertSee('Get found by new customers')->getContent();
+
+        $this->assertGreaterThanOrEqual(3, substr_count($html, route('directory.index')));
+        $this->get(route('marketing.pricing'))->assertSee('Shop Directory');
+    }
+
     // ── Eligibility ──────────────────────────────────────────────────────────
 
     public function test_description_length_boundary_39_vs_40(): void
