@@ -22,6 +22,10 @@
                    class="text-sm font-medium text-slate-900 hover:text-white transition-colors {{ request()->routeIs('marketing.pricing') ? 'text-white' : '' }}">
                     Pricing
                 </a>
+                <a href="{{ route('directory.index') }}"
+                   class="text-sm font-medium text-slate-900 hover:text-white transition-colors {{ request()->routeIs('directory.index') ? 'text-white' : '' }}">
+                    Shop Directory
+                </a>
                 {{-- About dropdown --}}
                 <div x-data="{ aboutOpen: false }" class="relative"
                      @mouseenter="aboutOpen = true" @mouseleave="aboutOpen = false">
@@ -164,6 +168,7 @@
              class="lg:hidden border-t border-white/10 py-4 space-y-1 pb-6 bg-black/50 backdrop-blur-md mt-2 rounded-lg">
             <a href="{{ route('marketing.features') }}" class="block px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors">Features</a>
             <a href="{{ route('marketing.pricing') }}"  class="block px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors">Pricing</a>
+            <a href="{{ route('directory.index') }}"    class="block px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors">Shop Directory</a>
             <a href="{{ route('marketing.about') }}"    class="block px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors">About</a>
             <a href="{{ route('marketing.faq') }}"      class="block pl-8 pr-4 py-2 text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors">— FAQ</a>
             <a href="{{ route('marketing.tax-rules') }}" class="block pl-8 pr-4 py-2 text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors">— Tax Rules</a>
