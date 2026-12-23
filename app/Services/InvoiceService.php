@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InvoiceService
 {
@@ -92,8 +93,19 @@ class InvoiceService
         // a payment is attributed to.
         $actorId = $actor?->id ?? auth()->id();
 
-        return DB::transaction(function () use ($invoice, $paymentData, $actorId) {
+        $payment = DB::transaction(function () use ($invoice, $paymentData, $actorId) {
+            // Re-read under a row lock: two payments arriving together must each see the other's
+            // total, otherwise one is lost from the invoice or the balance goes negative.
+            $invoice = Invoice::withoutGlobalScope('tenant')->lockForUpdate()->findOrFail($invoice->id);
             $invoice->load(['tenant', 'customer']);
+
+            if (is_null($invoice->customer_id)) {
+                throw ValidationException::withMessages(['amount' => 'This is a supplier bill. Pay it from the Restock Request page instead.']);
+            }
+
+            if ((float) $paymentData['amount'] > (float) $invoice->balance_due + 0.005) {
+                throw ValidationException::withMessages(['amount' => 'The payment is more than the balance due on this invoice.']);
+            }
 
             // Ensure revenue is recognised in the GL before settling AR
             if (! $invoice->transaction_id) {
@@ -132,6 +144,11 @@ class InvoiceService
 
             return $payment;
         });
+
+        // The caller's copy of the invoice shows the new totals.
+        $invoice->refresh();
+
+        return $payment;
     }
 
     /**

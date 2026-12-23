@@ -122,6 +122,8 @@ class PayrollController extends Controller
 
     public function show(Payroll $payroll): View
     {
+        $this->authorize('view', $payroll);
+
         $payroll->load(['items.employee', 'creator', 'approver']);
 
         return view('payroll.show', compact('payroll'));
@@ -129,6 +131,8 @@ class PayrollController extends Controller
 
     public function approve(Payroll $payroll): RedirectResponse
     {
+        $this->authorize('update', $payroll);
+
         if ($payroll->status !== 'draft') {
             return back()->with('error', 'Only draft payrolls can be approved.');
         }
@@ -241,6 +245,8 @@ class PayrollController extends Controller
 
     public function payslip(PayrollItem $item): View
     {
+        $this->authorize('viewItem', [Payroll::class, $item]);
+
         $item->load(['employee', 'payroll.tenant']);
         $payslip = $this->payeService->generatePayslip($item);
 
@@ -249,6 +255,8 @@ class PayrollController extends Controller
 
     public function downloadPdf(Payroll $payroll)
     {
+        $this->authorize('view', $payroll);
+
         $payroll->load(['items.employee', 'tenant']);
 
         $pdf = Pdf::loadView('payroll.export-pdf', compact('payroll'))
@@ -261,6 +269,8 @@ class PayrollController extends Controller
 
     public function downloadExcel(Payroll $payroll)
     {
+        $this->authorize('view', $payroll);
+
         $filename = 'Payroll-' . $payroll->getMonthName() . '.xlsx';
 
         return Excel::download(new PayrollExport($payroll), $filename);

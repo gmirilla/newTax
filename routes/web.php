@@ -86,6 +86,7 @@ Route::get('/guides/withholding-tax-nigeria', [MarketingController::class, 'guid
 Route::post('/contact',  [MarketingController::class, 'contactSubmit'])->name('marketing.contact.submit');
 Route::get('/privacy',   [MarketingController::class, 'privacy'])->name('marketing.privacy');
 Route::get('/terms',     [MarketingController::class, 'terms'])->name('marketing.terms');
+Route::get('/directory', [\App\Http\Controllers\DirectoryController::class, 'index'])->middleware('throttle:60,1')->name('directory.index');
 
 // ─── Paystack Webhook (no auth, CSRF excluded — see bootstrap/app.php) ───────
 Route::post('/webhooks/paystack', [PaystackWebhookController::class, 'handle'])
@@ -126,11 +127,11 @@ Route::prefix('{tenant:slug}/shop')->name('storefront.')->middleware('storefront
     Route::get('/product/{storefrontProduct}', [StorefrontController::class, 'show'])->name('product');
     Route::get('/service/{storefrontService}', [StorefrontController::class, 'showService'])->name('service');
     Route::get('/cart',                [StorefrontController::class, 'cart'])->name('cart');
-    Route::post('/cart/add',           [StorefrontController::class, 'addToCart'])->name('cart.add');
+    Route::post('/cart/add',           [StorefrontController::class, 'addToCart'])->name('cart.add')->middleware('throttle:60,1');
     Route::post('/cart/remove',        [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
     Route::get('/checkout',            [StorefrontController::class, 'checkout'])->name('checkout');
-    Route::post('/checkout',           [StorefrontController::class, 'placeOrder'])->name('checkout.submit');
-    Route::post('/checkout/whatsapp',  [StorefrontController::class, 'placeOrderViaWhatsapp'])->name('checkout.whatsapp');
+    Route::post('/checkout',           [StorefrontController::class, 'placeOrder'])->name('checkout.submit')->middleware('throttle:10,1');
+    Route::post('/checkout/whatsapp',  [StorefrontController::class, 'placeOrderViaWhatsapp'])->name('checkout.whatsapp')->middleware('throttle:10,1');
     Route::get('/order/{token}',       [StorefrontController::class, 'orderStatus'])->name('order.status');
 });
 
@@ -285,7 +286,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
         Route::delete('/vendors/{vendor}',    [VendorController::class, 'destroy'])->name('vendors.destroy');
 
         // Quotes / Proforma Invoices
-        Route::prefix('quotes')->name('quotes.')->group(function () {
+        Route::prefix('quotes')->name('quotes.')->middleware('module:invoices')->group(function () {
             Route::get('/',                [QuoteController::class, 'index'])->name('index');
             Route::get('/create',          [QuoteController::class, 'create'])->name('create');
             Route::post('/preview',        [QuoteController::class, 'preview'])->name('preview');
@@ -301,7 +302,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
         });
 
         // Invoices
-        Route::prefix('invoices')->name('invoices.')->group(function () {
+        Route::prefix('invoices')->name('invoices.')->middleware('module:invoices')->group(function () {
             Route::get('/',               [InvoiceController::class, 'index'])->name('index');
             Route::get('/create',         [InvoiceController::class, 'create'])->name('create');
             Route::post('/preview',       [InvoiceController::class, 'preview'])->name('preview');
@@ -328,16 +329,19 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::get('/export/pdf',   [TransactionController::class, 'exportPdf'])->name('export.pdf');
             Route::get('/create',       [TransactionController::class, 'create'])->name('create');
             Route::post('/',            [TransactionController::class, 'store'])->name('store');
-            Route::get('/expenses',                    [TransactionController::class, 'expenses'])->name('expenses');
-            Route::post('/expenses',                   [TransactionController::class, 'storeExpense'])->name('expenses.store');
-            Route::get('/expenses/{expense}/edit',     [TransactionController::class, 'editExpense'])->name('expenses.edit');
-            Route::put('/expenses/{expense}',          [TransactionController::class, 'updateExpense'])->name('expenses.update');
-            Route::delete('/expenses/{expense}',       [TransactionController::class, 'destroyExpense'])->name('expenses.destroy');
-            Route::post('/expenses/{expense}/approve', [TransactionController::class, 'approveExpense'])->name('expenses.approve');
-            Route::post('/expenses/{expense}/unapprove', [TransactionController::class, 'unapproveExpense'])->name('expenses.unapprove');
-            Route::post('/expenses/{expense}/reject',  [TransactionController::class, 'rejectExpense'])->name('expenses.reject');
-            Route::post('/expenses/{expense}/pay',     [TransactionController::class, 'payExpense'])->name('expenses.pay');
-            Route::post('/expenses/{expense}/unpay',   [TransactionController::class, 'unpayExpense'])->name('expenses.unpay');
+            Route::middleware('module:expenses')->group(function () {
+                Route::get('/expenses',                    [TransactionController::class, 'expenses'])->name('expenses');
+                Route::post('/expenses',                   [TransactionController::class, 'storeExpense'])->name('expenses.store');
+                Route::get('/expenses/{expense}/edit',     [TransactionController::class, 'editExpense'])->name('expenses.edit');
+                Route::put('/expenses/{expense}',          [TransactionController::class, 'updateExpense'])->name('expenses.update');
+                Route::delete('/expenses/{expense}',       [TransactionController::class, 'destroyExpense'])->name('expenses.destroy');
+                Route::post('/expenses/{expense}/approve', [TransactionController::class, 'approveExpense'])->name('expenses.approve');
+                Route::post('/expenses/{expense}/unapprove', [TransactionController::class, 'unapproveExpense'])->name('expenses.unapprove');
+                Route::post('/expenses/{expense}/reject',  [TransactionController::class, 'rejectExpense'])->name('expenses.reject');
+                Route::post('/expenses/{expense}/pay',     [TransactionController::class, 'payExpense'])->name('expenses.pay');
+                Route::post('/expenses/{expense}/unpay',   [TransactionController::class, 'unpayExpense'])->name('expenses.unpay');
+                Route::get('/expenses/{expense}/receipt',  [TransactionController::class, 'receipt'])->name('expenses.receipt');
+            });
             Route::get('/{id}',         [TransactionController::class, 'show'])->name('show')->whereNumber('id');
         });
 
@@ -358,7 +362,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::prefix('cit')->name('cit.')->group(function () {
                 Route::get('/',                    [TaxController::class, 'citIndex'])->name('index');
                 Route::get('/compute',             [TaxController::class, 'citCompute'])->name('compute');
-                Route::post('/{record}/filed',     [TaxController::class, 'citFiled'])->name('filed');
+                Route::post('/{citRecord}/filed',  [TaxController::class, 'citFiled'])->name('filed');
             });
         });
 
@@ -562,6 +566,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::post('/settings',        [StorefrontSettingsController::class, 'update'])->name('settings.update');
             Route::post('/settings/banner', [StorefrontSettingsController::class, 'uploadBanner'])->name('settings.banner.upload');
             Route::delete('/settings/banner', [StorefrontSettingsController::class, 'deleteBanner'])->name('settings.banner.delete');
+            Route::post('/directory',       [\App\Http\Controllers\DirectoryListingController::class, 'update'])->name('directory.update');
 
             Route::get('/categories',                     [StorefrontCategoryController::class, 'index'])->name('categories.index');
             Route::post('/categories',                    [StorefrontCategoryController::class, 'store'])->name('categories.store');
@@ -591,7 +596,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
         });
 
         // Reports
-        Route::prefix('reports')->name('reports.')->group(function () {
+        Route::prefix('reports')->name('reports.')->middleware('module:reports')->group(function () {
             Route::get('/',                   [ReportController::class, 'index'])->name('index');
             Route::get('/profit-loss',        [ReportController::class, 'profitAndLoss'])->name('pl');
             Route::get('/profit-loss/pdf',    [ReportController::class, 'profitAndLossPdf'])->name('pl.pdf');
@@ -701,6 +706,15 @@ Route::middleware(['auth', 'superadmin'])
                 Route::post('/{invoice}/void',     [PlatformInvoiceController::class, 'void'])->name('void');
                 Route::get('/{invoice}/pdf',       [PlatformInvoiceController::class, 'pdf'])->name('pdf');
             });
+        });
+
+        // Shop directory moderation
+        Route::prefix('directory')->name('directory.')->group(function () {
+            Route::get('/',                      [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'index'])->name('index');
+            Route::post('/{storefront}/approve',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'approve'])->name('approve');
+            Route::post('/{storefront}/reject',    [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reject'])->name('reject');
+            Route::post('/{storefront}/suspend',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'suspend'])->name('suspend');
+            Route::post('/{storefront}/reinstate', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reinstate'])->name('reinstate');
         });
 
         Route::post('/bulk-reminder',        [SuperAdminController::class, 'sendBulkReminder'])->name('bulk-reminder');

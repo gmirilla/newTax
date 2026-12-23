@@ -42,6 +42,9 @@
                     <li><a href="{{ route('marketing.features') }}#tax"           class="hover:text-white transition-colors">Tax Automation</a></li>
                     <li><a href="{{ route('marketing.tax-rules') }}"              class="hover:text-white transition-colors">Tax Rules</a></li>
                     <li><a href="{{ route('marketing.guides') }}"                 class="hover:text-white transition-colors">Tax Guides</a></li>
+                    @if(app(\App\Services\DirectoryService::class)->showNavLink())
+                    <li><a href="{{ route('directory.index') }}"                  class="hover:text-white transition-colors">Shop Directory</a></li>
+                    @endif
                     <li><a href="{{ route('marketing.guide.paye') }}"             class="hover:text-white transition-colors">PAYE Calculator</a></li>
                     <li><a href="{{ route('marketing.features') }}#payroll"       class="hover:text-white transition-colors">Payroll</a></li>
                     <li><a href="{{ route('marketing.features') }}#invoicing"     class="hover:text-white transition-colors">Invoicing</a></li>

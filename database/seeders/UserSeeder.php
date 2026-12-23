@@ -11,6 +11,11 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
+        // These are demo accounts (including a platform admin) with passwords that are in the repository.
+        if (app()->environment('production')) {
+            throw new \RuntimeException('UserSeeder creates demo accounts with known passwords and must not run in production.');
+        }
+
         $verified = now();
 
         $tenant1 = Tenant::where('slug', 'adetokunbo-ventures')->first();

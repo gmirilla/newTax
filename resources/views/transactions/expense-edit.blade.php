@@ -90,7 +90,7 @@
                     <label class="block text-xs font-medium text-gray-700">Receipt</label>
                     @if($expense->receipt_path)
                         <div class="mt-1 flex items-center gap-3 text-sm">
-                            <a href="{{ Storage::url($expense->receipt_path) }}" target="_blank"
+                            <a href="{{ route('transactions.expenses.receipt', $expense) }}" target="_blank"
                                class="text-green-700 hover:underline text-xs">
                                 📎 View current receipt
                             </a>

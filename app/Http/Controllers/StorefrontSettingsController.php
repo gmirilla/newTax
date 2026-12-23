@@ -15,8 +15,10 @@ class StorefrontSettingsController extends Controller
     {
         $tenant     = $request->user()->tenant;
         $storefront = $tenant->storefront ?? new Storefront(['tenant_id' => $tenant->id]);
+        $directory  = app(\App\Services\DirectoryService::class);
+        $directoryMissing = $directory->missing($tenant, $storefront);
 
-        return view('storefront_admin.settings', compact('tenant', 'storefront'));
+        return view('storefront_admin.settings', compact('tenant', 'storefront', 'directoryMissing'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -43,6 +45,11 @@ class StorefrontSettingsController extends Controller
             ]);
         }
 
+        // A live directory listing shows this description, so a change goes back for review.
+        $existing = Storefront::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->first();
+        $reReview = $existing && $existing->directory_status === Storefront::DIR_APPROVED
+            && trim((string) $existing->description) !== trim((string) ($validated['description'] ?? ''));
+
         Storefront::withoutGlobalScope('tenant')->updateOrCreate(
             ['tenant_id' => $tenant->id],
             [
@@ -54,10 +61,12 @@ class StorefrontSettingsController extends Controller
                 'delivery_enabled' => $request->boolean('delivery_enabled'),
                 'pickup_address'   => $request->boolean('pickup_enabled') ? ($validated['pickup_address'] ?? null) : null,
                 'delivery_states'  => $validated['delivery_states'] ?? [],
-            ]
+            ] + ($reReview ? ['directory_status' => Storefront::DIR_PENDING, 'directory_submitted_at' => now()] : [])
         );
 
-        return back()->with('success', 'Storefront settings updated.');
+        return back()->with('success', $reReview
+            ? 'Storefront settings updated. Your directory listing is back in review because the description changed.'
+            : 'Storefront settings updated.');
     }
 
     public function uploadBanner(Request $request): RedirectResponse

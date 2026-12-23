@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->middleware(['auth:sanctum', 'tenant'])->group(function () {
 
     // ── Invoices ─────────────────────────────────────────────────────────────
-    Route::prefix('invoices')->middleware('plan:api_access')->group(function () {
+    Route::prefix('invoices')->middleware(['plan:api_access', 'module:invoices'])->group(function () {
         Route::get('/',             [InvoiceController::class, 'index']);
         Route::post('/',            [InvoiceController::class, 'store']);
         Route::get('/summary',      [InvoiceController::class, 'summary']);
@@ -41,14 +41,22 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'tenant'])->group(function () {
 
         $user = \App\Models\User::where('email', $request->email)->first();
 
+        // Same answer for every failure, so the response never says which accounts exist or why a login failed.
+        $deny = fn () => response()->json(['message' => 'Invalid credentials.'], 401);
+
         if (!$user || !\Illuminate\Support\Facades\Hash::check($request->password, $user->getAuthPassword())) {
-            return response()->json(['message' => 'Invalid credentials.'], 401);
+            return $deny();
         }
 
-        $token = $user->createToken('api-token')->plainTextToken;
+        // Platform admins, partner proxies and system accounts never use API tokens; deactivated users cannot either.
+        if (!$user->is_active || $user->is_superadmin || $user->is_partner_proxy || $user->is_system) {
+            return $deny();
+        }
+
+        $token = $user->createToken('api-token', ['*'], now()->addDays(90))->plainTextToken;
 
         return response()->json(['token' => $token, 'user' => $user]);
-    })->withoutMiddleware(['auth:sanctum', 'tenant']);
+    })->withoutMiddleware(['auth:sanctum', 'tenant'])->middleware('throttle:api-login');
 
     Route::delete('/auth/token', function (\Illuminate\Http\Request $request) {
         $request->user()->currentAccessToken()->delete();

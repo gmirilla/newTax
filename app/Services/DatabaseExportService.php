@@ -199,38 +199,39 @@ class DatabaseExportService
         $totalFiles    = 0;
         $totalBytes    = 0;
 
-        $publicPath = storage_path('app/public');
+        // Public files, and receipts, which are private since the security audit.
+        $roots = [
+            ['path' => storage_path('app/public'),           'prefix' => 'files/public/'],
+            ['path' => storage_path('app/private/receipts'), 'prefix' => 'files/private/receipts/'],
+        ];
 
-        if (!is_dir($publicPath)) {
-            return [
-                'receipts_count'        => 0,
-                'logos_count'           => 0,
-                'total_files'           => 0,
-                'total_file_size_bytes' => 0,
-            ];
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($publicPath, \RecursiveDirectoryIterator::SKIP_DOTS)
-        );
-
-        foreach ($iterator as $file) {
-            if (!$file->isFile()) {
+        foreach ($roots as $root) {
+            if (!is_dir($root['path'])) {
                 continue;
             }
 
-            $realPath = $file->getPathname();
-            $relative = 'files/public/' . str_replace('\\', '/', substr($realPath, strlen($publicPath) + 1));
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root['path'], \RecursiveDirectoryIterator::SKIP_DOTS)
+            );
 
-            $zip->addFile($realPath, $relative);
+            foreach ($iterator as $file) {
+                if (!$file->isFile()) {
+                    continue;
+                }
 
-            $totalBytes += $file->getSize();
-            $totalFiles++;
+                $realPath = $file->getPathname();
+                $relative = $root['prefix'] . str_replace('\\', '/', substr($realPath, strlen($root['path']) + 1));
 
-            if (str_contains($relative, '/receipts/')) {
-                $receiptsCount++;
-            } elseif (str_contains($relative, '/logos/')) {
-                $logosCount++;
+                $zip->addFile($realPath, $relative);
+
+                $totalBytes += $file->getSize();
+                $totalFiles++;
+
+                if (str_contains($relative, 'receipts/')) {
+                    $receiptsCount++;
+                } elseif (str_contains($relative, '/logos/')) {
+                    $logosCount++;
+                }
             }
         }
 

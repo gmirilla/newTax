@@ -15,9 +15,12 @@
     <meta property="og:site_name" content="{{ $tenant->name }}">
     @hasSection('og_image')<meta property="og:image" content="@yield('og_image')">@endif
     @stack('structured_data')
+    @if(config('turnstile.site_key'))
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @endif
     <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('build/public.css') }}?v={{ @filemtime(public_path('build/public.css')) }}">
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{{ asset('js/vendor/alpine-3.17.6.min.js') }}"></script>
     <style>
         [x-cloak]{display:none!important}
         body{font-family:'Inter',ui-sans-serif,system-ui,sans-serif;}

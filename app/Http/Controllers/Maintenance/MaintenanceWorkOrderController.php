@@ -61,7 +61,7 @@ class MaintenanceWorkOrderController extends Controller
 
         $assets      = MaintenanceAsset::where('status', '!=', MaintenanceAsset::STATUS_RETIRED)
             ->orderBy('asset_name')->get();
-        $technicians = User::where('is_active', true)->orderBy('name')->get();
+        $technicians = User::where('tenant_id', auth()->user()->tenant_id)->where('is_active', true)->orderBy('name')->get();
         $preAsset    = $request->input('asset_id');
 
         return view('maintenance.work-orders.create', compact('assets', 'technicians', 'preAsset'));
@@ -77,7 +77,7 @@ class MaintenanceWorkOrderController extends Controller
             'title'           => 'required|string|max:200',
             'description'     => 'nullable|string|max:3000',
             'priority'        => 'required|in:low,medium,high,critical',
-            'assigned_to'     => 'nullable|exists:users,id',
+            'assigned_to'     => ['nullable', \App\Support\TenantRule::exists('users')],
             'scheduled_date'  => 'nullable|date',
             'estimated_hours' => 'nullable|numeric|min:0|max:9999',
         ]);
@@ -109,7 +109,7 @@ class MaintenanceWorkOrderController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'sku', 'unit', 'avg_cost', 'current_stock']);
 
-        $technicians = User::where('is_active', true)->orderBy('name')->get();
+        $technicians = User::where('tenant_id', auth()->user()->tenant_id)->where('is_active', true)->orderBy('name')->get();
 
         return view('maintenance.work-orders.show', compact('workOrder', 'availableItems', 'technicians'));
     }

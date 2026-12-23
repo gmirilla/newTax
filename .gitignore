@@ -24,3 +24,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 *.sql
+# Security audit reports describe unfixed weaknesses: never commit
+/docs/security-audit-*.md

@@ -38,6 +38,16 @@ class TenantMiddleware
             abort(403, 'Your account has been deactivated.');
         }
 
+        // A partner session lasts only while the firm employee is active and the link is live.
+        if (($originId = session('partner_origin_user_id')) !== null && ! $this->partnerSessionStillValid($originId, $user)) {
+            session()->forget(['partner_origin_user_id', 'partner_link_id']);
+            auth()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Your access to that client has ended. Please sign in again.');
+        }
+
         $tenant = $user->load('tenant.plan')->tenant;
 
         if (!$tenant || !$tenant->is_active) {
@@ -52,5 +62,20 @@ class TenantMiddleware
         view()->share('currentUser', $user);
 
         return $next($request);
+    }
+
+    private function partnerSessionStillValid(mixed $originId, \App\Models\User $proxy): bool
+    {
+        $origin = \App\Models\User::find($originId);
+        $link   = \App\Models\FirmClientLink::find(session('partner_link_id'));
+
+        return $origin !== null
+            && $origin->is_active
+            && $origin->isAccountant()
+            && $link !== null
+            && $link->isActive()
+            && $link->firm_tenant_id == $origin->tenant_id
+            && $link->client_tenant_id == $proxy->tenant_id
+            && $proxy->is_partner_proxy;
     }
 }
