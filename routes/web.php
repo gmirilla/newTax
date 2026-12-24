@@ -88,6 +88,10 @@ Route::post('/contact',  [MarketingController::class, 'contactSubmit'])->name('m
 Route::get('/privacy',   [MarketingController::class, 'privacy'])->name('marketing.privacy');
 Route::get('/terms',     [MarketingController::class, 'terms'])->name('marketing.terms');
 Route::get('/directory', [\App\Http\Controllers\DirectoryController::class, 'index'])->middleware('throttle:60,1')->name('directory.index');
+Route::get('/directory/state/{slug}', [\App\Http\Controllers\DirectoryController::class, 'state'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1')->name('directory.state');
+Route::get('/directory/category/{key}', [\App\Http\Controllers\DirectoryController::class, 'category'])->where('key', '[a-z0-9_-]+')->middleware('throttle:60,1')->name('directory.category');
+Route::get('/directory/{storefront}/report',  [\App\Http\Controllers\DirectoryReportController::class, 'create'])->whereNumber('storefront')->name('directory.report');
+Route::post('/directory/{storefront}/report', [\App\Http\Controllers\DirectoryReportController::class, 'store'])->whereNumber('storefront')->middleware('throttle:5,1')->name('directory.report.store');
 
 // ─── Paystack Webhook (no auth, CSRF excluded — see bootstrap/app.php) ───────
 Route::post('/webhooks/paystack', [PaystackWebhookController::class, 'handle'])

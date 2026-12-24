@@ -140,6 +140,49 @@ class DirectoryService
         return $query->paginate((int) config('directory.per_page'))->withQueryString();
     }
 
+    // ── Landing pages (state / category) ─────────────────────────────────────
+
+    public function stateSlug(string $state): string
+    {
+        return \Illuminate\Support\Str::slug($state);
+    }
+
+    public function stateFromSlug(string $slug): ?string
+    {
+        return collect(config('nigeria_states'))->first(fn ($s) => $this->stateSlug($s) === $slug);
+    }
+
+    /** Live listings per state or category, keyed by value. Only values with listings appear. */
+    public function counts(string $by): array
+    {
+        $column = $by === 'state' ? 'directory_state' : 'directory_category';
+        $valid  = $by === 'state' ? config('nigeria_states') : array_keys(config('directory.categories'));
+
+        return $this->visibleQuery()->toBase()
+            ->reorder()->select("storefronts.$column as k", \Illuminate\Support\Facades\DB::raw('count(*) as n'))
+            ->groupBy("storefronts.$column")->get()
+            ->filter(fn ($r) => in_array($r->k, $valid, true))
+            ->mapWithKeys(fn ($r) => [$r->k => (int) $r->n])->all();
+    }
+
+    /**
+     * Badge data for a shop's own pages, or null unless its listing is publicly visible right now
+     * (so a suspended or lapsed shop never claims to be listed).
+     */
+    public function badgeFor(Tenant $tenant): ?array
+    {
+        $listing = $this->visibleQuery()->where('storefronts.tenant_id', $tenant->id)->first();
+        if (! $listing) {
+            return null;
+        }
+
+        return [
+            'directory_url' => route('directory.index'),
+            'state'         => $listing->directory_state,
+            'state_url'     => route('directory.state', $this->stateSlug($listing->directory_state)),
+        ];
+    }
+
     public function liveCount(): int
     {
         return $this->visibleQuery()->count();
@@ -160,6 +203,7 @@ class DirectoryService
         $phone = $s->directory_show_phone ? ($s->tenant_phone ?? null) : null;
 
         return [
+            'id'        => $s->id,
             'name'      => $s->directory_name,
             'tagline'   => $s->directory_tagline,
             'category'  => $s->directoryCategoryLabel(),

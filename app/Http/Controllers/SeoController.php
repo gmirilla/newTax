@@ -28,6 +28,7 @@ class SeoController extends Controller
             'Disallow: /*/cart',
             'Disallow: /*/checkout',
             'Disallow: /*/order/',
+            'Disallow: /directory/*/report',
             '',
             'Sitemap: ' . route('sitemap'),
         ];
@@ -45,6 +46,20 @@ class SeoController extends Controller
 
         if (app(\App\Services\DirectoryService::class)->liveCount() > 0) {
             $urls[] = ['loc' => route('directory.index'), 'priority' => '0.6'];
+
+            // Landing pages only once they have enough listings to be worth indexing.
+            $directory = app(\App\Services\DirectoryService::class);
+            $min = (int) config('directory.landing_min_listings');
+            foreach ($directory->counts('state') as $state => $n) {
+                if ($n >= $min) {
+                    $urls[] = ['loc' => route('directory.state', $directory->stateSlug($state)), 'priority' => '0.5'];
+                }
+            }
+            foreach ($directory->counts('category') as $key => $n) {
+                if ($n >= $min) {
+                    $urls[] = ['loc' => route('directory.category', $key), 'priority' => '0.5'];
+                }
+            }
         }
 
         // Public shops that are switched on, plus their published products and services.
