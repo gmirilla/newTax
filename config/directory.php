@@ -43,4 +43,18 @@ return [
 
     // The footer link appears once this many listings are live (an empty directory looks dead).
     'nav_min_listings' => 10,
+
+    // This many different people reporting the same live listing suspends it until a moderator looks.
+    // State and category pages are only indexed (and put in the sitemap) from this many listings.
+    'landing_min_listings' => 3,
+
+    'report_suspend_threshold' => 3,
+
+    'report_reasons' => [
+        'misleading' => 'Misleading or false information',
+        'scam'       => 'Looks like a scam',
+        'illegal'    => 'Illegal or prohibited goods or services',
+        'offensive'  => 'Offensive content',
+        'other'      => 'Something else',
+    ],
 ];

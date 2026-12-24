@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Mail\DirectoryListingDecision;
 use App\Models\AuditLog;
+use App\Models\DirectoryReport;
 use App\Models\Storefront;
 use App\Services\DirectoryService;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,14 @@ class DirectoryModerationController extends Controller
             fn (Storefront $s) => [$s->id => $s->tenant ? $directory->publishedItemCount($s->tenant) : 0]
         );
 
-        return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts'));
+        $reports = DirectoryReport::query()
+            ->whereIn('storefront_id', $listings->getCollection()->pluck('id'))
+            ->where('status', DirectoryReport::OPEN)
+            ->orderBy('created_at')
+            ->get(['storefront_id', 'reason', 'details', 'created_at'])
+            ->groupBy('storefront_id');
+
+        return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts', 'reports'));
     }
 
     public function approve(Request $request, int $storefront): RedirectResponse
@@ -87,6 +95,11 @@ class DirectoryModerationController extends Controller
             $listing->directory_approved_at = now();
         }
         $listing->save();
+
+        // Reports are settled by the decision: kept listings clear them, removed ones close them.
+        DirectoryReport::where('storefront_id', $listing->id)->where('status', DirectoryReport::OPEN)->update([
+            'status' => in_array($to, [Storefront::DIR_APPROVED], true) ? DirectoryReport::DISMISSED : DirectoryReport::ACTIONED,
+        ]);
 
         AuditLog::record(
             $event,

@@ -28,6 +28,16 @@
                         @if($l->directory_submitted_at) &middot; Submitted {{ $l->directory_submitted_at->diffForHumans() }}@endif
                     </p>
                     @if($l->directory_review_note)<p class="text-xs text-red-600 mt-1">Note: {{ $l->directory_review_note }}</p>@endif
+                    @if(isset($reports[$l->id]))
+                    <div class="mt-3 rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs text-amber-900">
+                        <p class="font-semibold mb-1">{{ $reports[$l->id]->count() }} open {{ \Illuminate\Support\Str::plural('report', $reports[$l->id]->count()) }}</p>
+                        <ul class="space-y-1">
+                            @foreach($reports[$l->id] as $r)
+                            <li>{{ config('directory.report_reasons.' . $r->reason, $r->reason) }}@if($r->details): {{ $r->details }}@endif <span class="text-amber-700">({{ $r->created_at->diffForHumans() }})</span></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @endif
                 </div>
 
                 <div class="flex flex-col gap-2 w-full sm:w-64">

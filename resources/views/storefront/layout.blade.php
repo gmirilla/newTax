@@ -64,8 +64,17 @@
     @yield('content')
 </main>
 
+@php $directoryBadge = app(\App\Services\DirectoryService::class)->badgeFor($tenant); @endphp
 <footer class="border-t border-gray-100 bg-white mt-8">
     <div class="max-w-5xl mx-auto px-4 py-8 text-center text-xs text-gray-400">
+        @if($directoryBadge)
+        <p class="mb-4">
+            <a href="{{ $directoryBadge['directory_url'] }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 rounded-full text-gray-600 hover:border-gray-400">
+                Listed in the AccountTaxNG Shop Directory
+            </a>
+            <span class="block mt-2">More shops in <a href="{{ $directoryBadge['state_url'] }}" class="underline hover:text-gray-600">{{ $directoryBadge['state'] }}</a></span>
+        </p>
+        @endif
         {{ $tenant->name }} @if($tenant->address) · {{ $tenant->address }} @endif
         <br class="sm:hidden">
         <span class="text-gray-300">·</span> Powered by AccountTaxNG

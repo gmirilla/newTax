@@ -183,6 +183,105 @@ class ShopDirectoryTest extends TestCase
         $this->get(route('marketing.pricing'))->assertSee('Shop Directory');
     }
 
+    // ── State / category landing pages ───────────────────────────────────────
+
+    public function test_state_page_lists_only_that_state_and_is_indexable_when_thick(): void
+    {
+        foreach (range(1, 3) as $i) { $this->shop(['directory_state' => 'Lagos']); }
+        [, , $abuja] = $this->shop(['directory_state' => 'FCT', 'directory_city' => 'Garki']);
+
+        $r = $this->get(route('directory.state', 'lagos'))->assertOk()
+            ->assertSee('Online shops and services in Lagos')->assertSee('content="index, follow"', false);
+        $this->assertCount(3, $this->names($r));
+        $this->assertNotContains($abuja->directory_name, $this->names($r));
+    }
+
+    public function test_thin_state_page_is_noindex_and_missing_from_sitemap(): void
+    {
+        foreach (range(1, 2) as $i) { $this->shop(['directory_state' => 'Lagos']); }
+
+        $this->get(route('directory.state', 'lagos'))->assertOk()->assertSee('content="noindex, follow"', false);
+        $this->get(route('sitemap'))->assertDontSee(route('directory.state', 'lagos'));
+
+        $this->shop(['directory_state' => 'Lagos']);
+        $this->get(route('sitemap'))->assertSee(route('directory.state', 'lagos'));
+    }
+
+    public function test_multi_word_state_slug_and_unknown_slug(): void
+    {
+        $this->shop(['directory_state' => 'Akwa Ibom']);
+        $this->get(route('directory.state', 'akwa-ibom'))->assertOk()->assertSee('Akwa Ibom');
+        $this->get('/directory/state/atlantis')->assertNotFound();
+        $this->get('/directory/state/AKWA-IBOM')->assertNotFound();
+    }
+
+    public function test_category_page_filters_and_sitemap_boundary(): void
+    {
+        foreach (range(1, 3) as $i) { $this->shop(['directory_category' => 'fashion']); }
+        $this->shop(['directory_category' => 'food']);
+
+        $r = $this->get(route('directory.category', 'fashion'))->assertOk()
+            ->assertSee('Fashion &amp; Clothing shops in Nigeria', false)->assertSee('content="index, follow"', false);
+        $this->assertCount(3, $this->names($r));
+
+        $this->get(route('directory.category', 'food'))->assertSee('content="noindex, follow"', false);
+        $this->get(route('sitemap'))->assertSee(route('directory.category', 'fashion'))
+            ->assertDontSee(route('directory.category', 'food'));
+        $this->get('/directory/category/nonsense')->assertNotFound();
+    }
+
+    public function test_landing_pages_hide_ineligible_shops_and_second_page_is_noindex(): void
+    {
+        foreach (range(1, 13) as $i) { $this->shop(['directory_state' => 'Lagos']); }
+        $this->shop(['directory_state' => 'Lagos', 'directory_status' => 'suspended']);
+
+        $this->assertSame(13, $this->get(route('directory.state', 'lagos'))->viewData('listings')->total());
+        $this->get(route('directory.state', ['slug' => 'lagos', 'page' => 2]))->assertSee('content="noindex, follow"', false);
+    }
+
+    public function test_directory_links_to_populated_landing_pages_only(): void
+    {
+        $this->shop(['directory_state' => 'Lagos', 'directory_category' => 'food']);
+        $this->get(route('directory.index'))
+            ->assertSee(route('directory.state', 'lagos'))->assertSee(route('directory.category', 'food'))
+            ->assertDontSee(route('directory.state', 'kano'))->assertDontSee(route('directory.category', 'fashion'));
+    }
+
+    // ── Badge on the shop's own pages ────────────────────────────────────────
+
+    public function test_live_shop_shows_directory_badge_linking_back(): void
+    {
+        [$t] = $this->shop(['directory_state' => 'Lagos']);
+
+        $this->get(route('storefront.index', $t->slug))->assertOk()
+            ->assertSee('Listed in the AccountTaxNG Shop Directory')
+            ->assertSee(route('directory.index'))->assertSee(route('directory.state', 'lagos'));
+    }
+
+    public function test_badge_is_hidden_unless_listing_is_publicly_visible(): void
+    {
+        foreach (['pending', 'rejected', 'suspended', 'none'] as $status) {
+            [$t] = $this->shop(['directory_status' => $status]);
+            $this->get(route('storefront.index', $t->slug))->assertOk()->assertDontSee('Listed in the AccountTaxNG Shop Directory');
+        }
+
+        [$t] = $this->shop(['directory_opt_in' => false]);
+        $this->get(route('storefront.index', $t->slug))->assertDontSee('Listed in the AccountTaxNG Shop Directory');
+
+        [$t] = $this->shop([], [], 2);   // below the item threshold
+        $this->get(route('storefront.index', $t->slug))->assertDontSee('Listed in the AccountTaxNG Shop Directory');
+    }
+
+    public function test_badge_disappears_when_a_listing_is_suspended(): void
+    {
+        [$t, , $s] = $this->shop();
+        $this->get(route('storefront.index', $t->slug))->assertSee('Listed in the AccountTaxNG Shop Directory');
+
+        $s->forceFill(['directory_status' => 'suspended'])->save();
+        app()->forgetInstance('currentTenant');
+        $this->get(route('storefront.index', $t->slug))->assertDontSee('Listed in the AccountTaxNG Shop Directory');
+    }
+
     // ── Eligibility ──────────────────────────────────────────────────────────
 
     public function test_description_length_boundary_39_vs_40(): void
@@ -330,6 +429,109 @@ class ShopDirectoryTest extends TestCase
         $this->actingAs($u)->post(route('storefront.directory.update'), $this->form(['directory_name' => '<script>alert(1)</script>Safe Shop']));
 
         $this->assertStringNotContainsString('<script>', $s->refresh()->directory_name);
+    }
+
+    // ── Reports ──────────────────────────────────────────────────────────────
+
+    private function report(int $id, string $ip, array $over = [])
+    {
+        return $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post(route('directory.report.store', $id), $over + ['reason' => 'scam', 'details' => 'Took my money']);
+    }
+
+    public function test_report_form_is_shown_for_a_live_listing_and_card_links_to_it(): void
+    {
+        [, , $s] = $this->shop();
+
+        $this->get(route('directory.index'))->assertSee(route('directory.report', $s->id));
+        $this->get(route('directory.report', $s->id))->assertOk()->assertSee('Report this listing')->assertSee('noindex', false);
+    }
+
+    public function test_report_page_404s_for_listings_that_are_not_public(): void
+    {
+        [, , $pending] = $this->shop(['directory_status' => 'pending']);
+        [, , $suspended] = $this->shop(['directory_status' => 'suspended']);
+
+        $this->get(route('directory.report', $pending->id))->assertNotFound();
+        $this->post(route('directory.report.store', $suspended->id), ['reason' => 'scam'])->assertNotFound();
+    }
+
+    public function test_a_report_is_stored_without_the_reporters_ip(): void
+    {
+        [, , $s] = $this->shop();
+
+        $this->report($s->id, '10.0.0.1')->assertRedirect(route('directory.index'))->assertSessionHas('success');
+
+        $row = \App\Models\DirectoryReport::firstOrFail();
+        $this->assertSame('scam', $row->reason);
+        $this->assertSame('open', $row->status);
+        $this->assertStringNotContainsString('10.0.0.1', json_encode($row->getAttributes()));
+        $this->assertSame('approved', $s->refresh()->directory_status, 'one report does not hide a listing');
+    }
+
+    public function test_the_same_person_counts_once(): void
+    {
+        [, , $s] = $this->shop();
+
+        $this->report($s->id, '10.0.0.1');
+        $this->report($s->id, '10.0.0.1');
+        $this->report($s->id, '10.0.0.1');
+
+        $this->assertSame(1, \App\Models\DirectoryReport::count());
+        $this->assertSame('approved', $s->refresh()->directory_status);
+    }
+
+    public function test_three_different_reporters_suspend_the_listing_and_notify_the_owner(): void
+    {
+        Mail::fake();
+        [$t, , $s] = $this->shop();
+
+        $this->report($s->id, '10.0.0.1');
+        $this->report($s->id, '10.0.0.2');
+        $this->assertSame('approved', $s->refresh()->directory_status, 'two reports is below the threshold');
+        $this->report($s->id, '10.0.0.3');
+
+        $this->assertSame('suspended', $s->refresh()->directory_status);
+        $this->assertSame([], $this->names($this->get(route('directory.index'))));
+        Mail::assertSent(DirectoryListingDecision::class, fn ($m) => $m->hasTo($t->email) && $m->event === 'directory_listing_suspended');
+
+        $log = AuditLog::where('event', 'directory_listing_auto_suspended')->firstOrFail();
+        $this->assertNull($log->tenant_id, 'not visible in the shop owner\'s activity log');
+        $this->assertNull($log->ip_address);
+    }
+
+    public function test_report_validation_and_honeypot(): void
+    {
+        [, , $s] = $this->shop();
+
+        $this->report($s->id, '10.0.0.1', ['reason' => 'nonsense'])->assertSessionHasErrors('reason');
+        $this->report($s->id, '10.0.0.1', ['website' => 'http://spam.test'])->assertSessionHasErrors('website');
+        $this->assertSame(0, \App\Models\DirectoryReport::count());
+    }
+
+    public function test_moderator_sees_open_reports_and_reinstating_dismisses_them(): void
+    {
+        Mail::fake();
+        [, , $s] = $this->shop();
+        foreach (['10.0.0.1', '10.0.0.2', '10.0.0.3'] as $ip) {
+            $this->report($s->id, $ip);
+        }
+        $admin = $this->superadmin();
+
+        $this->actingAs($admin)->get(route('superadmin.directory.index', ['tab' => 'suspended']))
+            ->assertOk()->assertSee('3 open reports')->assertSee('Took my money');
+
+        $this->actingAs($admin)->post(route('superadmin.directory.reinstate', $s->id));
+        $this->assertSame(3, \App\Models\DirectoryReport::where('status', 'dismissed')->count());
+
+        // Dismissed reports do not count towards the next suspension.
+        $this->report($s->id, '10.0.0.4');
+        $this->assertSame('approved', $s->refresh()->directory_status);
+    }
+
+    public function test_robots_txt_hides_the_report_pages(): void
+    {
+        $this->get(route('robots'))->assertSee('Disallow: /directory/*/report');
     }
 
     // ── Moderation ───────────────────────────────────────────────────────────

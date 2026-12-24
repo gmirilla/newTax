@@ -15,7 +15,7 @@ class NoIndexPrivatePages
 {
     /** Route names (or prefixes ending in *) that search engines may index. */
     private const INDEXABLE = [
-        'home', 'marketing.*', 'directory.index', 'storefront.index', 'storefront.product', 'storefront.service',
+        'home', 'marketing.*', 'directory.index', 'directory.state', 'directory.category', 'storefront.index', 'storefront.product', 'storefront.service',
         'sitemap', 'robots',
     ];
 
