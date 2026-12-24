@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice {{ $invoice->invoice_number }} — {{ $invoice->tenant->name }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ asset('build/app.css') }}?v={{ @filemtime(public_path('build/app.css')) }}">
     <style>
         @media print {
             .no-print { display: none !important; }

@@ -5,12 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reset Password — AccountTaxNG</title>
     <link rel="stylesheet" href="{{ asset('fonts/fonts.css') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-    tailwind.config = {
-        theme: { extend: { fontFamily: { sans: ['Inter','system-ui','sans-serif'], display: ['Manrope','Inter','sans-serif'] } } }
-    }
-    </script>
+    <link rel="stylesheet" href="{{ asset('build/app.css') }}?v={{ @filemtime(public_path('build/app.css')) }}">
+    <style>.font-sans{font-family:Inter,system-ui,sans-serif}</style>
     <style>
         .btn-gold { background: linear-gradient(135deg, #D4AF37, #C9A227); color: #0A1A2F; font-weight: 700; transition: all 0.2s; }
         .btn-gold:hover { background: linear-gradient(135deg, #E8C84A, #D4AF37); box-shadow: 0 8px 20px rgba(212,175,55,0.35); }
