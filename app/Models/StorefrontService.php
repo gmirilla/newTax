@@ -15,11 +15,12 @@ class StorefrontService extends Model
 
     protected $fillable = [
         'tenant_id', 'storefront_category_id', 'name', 'description',
-        'price', 'is_published', 'vat_applicable', 'sort_order',
+        'price', 'price_on_request', 'is_published', 'vat_applicable', 'sort_order',
     ];
 
     protected $casts = [
         'price'          => 'decimal:2',
+        'price_on_request' => 'boolean',
         'is_published'   => 'boolean',
         'vat_applicable' => 'boolean',
     ];
@@ -41,6 +42,12 @@ class StorefrontService extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(StorefrontCategory::class, 'storefront_category_id');
+    }
+
+    /** True when customers must ask the shop for a price. Such a service can never be bought online. */
+    public function isPriceOnRequest(): bool
+    {
+        return (bool) $this->price_on_request;
     }
 
     public function images(): HasMany

@@ -15,7 +15,7 @@
 
     <div x-show="showForm" x-cloak class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
         <h2 class="text-sm font-semibold text-gray-900 mb-3">Add Service</h2>
-        <form method="POST" action="{{ route('storefront.services.store') }}" class="space-y-3">
+        <form method="POST" action="{{ route('storefront.services.store') }}" class="space-y-3" x-data="{ onRequest: {{ old('price_on_request') ? 'true' : 'false' }} }">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
@@ -27,9 +27,16 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Price (₦) <span class="text-red-500">*</span></label>
-                    <input type="number" name="price" value="{{ old('price') }}" required min="0" step="0.01"
-                           class="mt-1 block w-full rounded-lg border-gray-200 shadow-sm text-sm focus:ring-green-500 focus:border-green-500">
+                    <input type="number" name="price" value="{{ old('price') }}" :required="!onRequest" :disabled="onRequest" min="0" step="0.01"
+                           class="mt-1 block w-full rounded-lg border-gray-200 shadow-sm text-sm focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100">
+                    <label class="mt-1.5 flex items-center gap-1.5 text-xs text-gray-600">
+                        <input type="hidden" name="price_on_request" value="0">
+                        <input type="checkbox" name="price_on_request" value="1" x-model="onRequest" @checked(old('price_on_request'))
+                               class="h-3.5 w-3.5 rounded border-gray-300 text-green-600 focus:ring-green-500">
+                        Price on request (customers contact you)
+                    </label>
                     @error('price')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('price_on_request')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Category</label>
@@ -81,7 +88,9 @@
                 @forelse($services as $service)
                 <tr class="hover:bg-gray-50/60 transition-colors">
                     <td class="px-4 py-3 text-sm text-gray-800">{{ $service->name }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-600">₦{{ number_format((float) $service->price, 2) }}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">
+                        @if($service->price_on_request)<span class="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">On request</span>@else₦{{ number_format((float) $service->price, 2) }}@endif
+                    </td>
                     <td class="px-4 py-3 text-sm text-gray-500">{{ $service->category?->name ?? '—' }}</td>
                     <td class="px-4 py-3 text-sm">
                         @if($service->vat_applicable)
@@ -121,7 +130,7 @@
                 <tr>
                     <td colspan="6" class="px-4 pb-4 bg-gray-50">
                         <div class="grid sm:grid-cols-2 gap-4 pt-3">
-                            <form method="POST" action="{{ route('storefront.services.update', $service) }}" class="space-y-2">
+                            <form method="POST" action="{{ route('storefront.services.update', $service) }}" class="space-y-2" x-data="{ onRequest: {{ $service->price_on_request ? 'true' : 'false' }} }">
                                 @csrf @method('PUT')
                                 <div>
                                     <label class="block text-xs font-medium text-gray-600 mb-1">Name</label>
@@ -131,8 +140,14 @@
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Price (₦)</label>
-                                        <input type="number" name="price" value="{{ $service->price }}" required min="0" step="0.01"
-                                               class="w-full rounded-lg border-gray-200 text-sm focus:ring-green-500 focus:border-green-500">
+                                        <input type="number" name="price" value="{{ $service->price_on_request ? '' : $service->price }}" :required="!onRequest" :disabled="onRequest" min="0" step="0.01"
+                                               class="w-full rounded-lg border-gray-200 text-sm focus:ring-green-500 focus:border-green-500 disabled:bg-gray-100">
+                                        <label class="mt-1 flex items-center gap-1.5 text-xs text-gray-600">
+                                            <input type="hidden" name="price_on_request" value="0">
+                                            <input type="checkbox" name="price_on_request" value="1" x-model="onRequest"
+                                                   class="h-3.5 w-3.5 rounded border-gray-300 text-green-600 focus:ring-green-500">
+                                            Price on request
+                                        </label>
                                     </div>
                                     <div>
                                         <label class="block text-xs font-medium text-gray-600 mb-1">Category</label>

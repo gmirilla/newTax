@@ -123,6 +123,12 @@ class StorefrontController extends Controller
 
         $this->assertPublished($tenant, $validated['type'], $validated['id']);
 
+        // A service with no listed price cannot be bought online, whatever the browser sends.
+        if ($validated['type'] === 'service' && StorefrontService::withoutGlobalScope('tenant')
+                ->where('tenant_id', $tenant->id)->whereKey($validated['id'])->where('price_on_request', true)->exists()) {
+            return back()->with('error', 'This service has no listed price. Please contact the shop for a quote.');
+        }
+
         $key  = $this->cartLineKey($validated['type'], (int) $validated['id']);
         $cart = session()->get($this->cartKey($tenant), []);
         $cart[$key] = ($cart[$key] ?? 0) + (float) $validated['quantity'];
@@ -303,6 +309,8 @@ class StorefrontController extends Controller
                 StorefrontService::withoutGlobalScope('tenant')
                     ->where('tenant_id', $tenant->id)
                     ->whereIn('id', $serviceIds)
+                    ->where('is_published', true)
+                    ->where('price_on_request', false)
                     ->with('images')
                     ->get()
                     ->map(function (StorefrontService $service) use ($cart, $storeVatApplicable) {
