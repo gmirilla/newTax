@@ -37,6 +37,10 @@ class StorefrontServiceController extends Controller
 
         $validated = $this->validateService($request, $tenant->id);
 
+        if ($error = $this->priceOnRequestProblem($request, $tenant, $validated)) {
+            return back()->withInput()->withErrors(['price_on_request' => $error]);
+        }
+
         StorefrontService::withoutGlobalScope('tenant')->create([
             ...$validated,
             'tenant_id'      => $tenant->id,
@@ -52,6 +56,10 @@ class StorefrontServiceController extends Controller
 
         $validated = $this->validateService($request, $storefrontService->tenant_id);
 
+        if ($error = $this->priceOnRequestProblem($request, $request->user()->tenant, $validated)) {
+            return back()->withInput()->withErrors(['price_on_request' => $error]);
+        }
+
         $storefrontService->update([
             ...$validated,
             'vat_applicable' => $request->boolean('vat_applicable'),
@@ -63,6 +71,10 @@ class StorefrontServiceController extends Controller
     public function publish(Request $request, StorefrontService $storefrontService): RedirectResponse
     {
         $this->authorizeService($request, $storefrontService);
+
+        if ($storefrontService->isPriceOnRequest() && blank($request->user()->tenant->storefront?->whatsapp_number)) {
+            return back()->with('error', 'Add your WhatsApp number in Storefront Settings before publishing a service with price on request.');
+        }
 
         $storefrontService->update(['is_published' => true]);
 
@@ -143,10 +155,29 @@ class StorefrontServiceController extends Controller
         return $request->validate([
             'name'                    => ['required', 'string', 'max:150'],
             'description'             => ['nullable', 'string', 'max:3000'],
-            'price'                   => ['required', 'numeric', 'min:0'],
+            'price_on_request'        => ['boolean'],
+            // The price is ignored (stored as 0) when the service is price on request.
+            'price'                   => ['required_unless:price_on_request,1', 'nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'storefront_category_id'  => ['nullable', 'integer', Rule::exists('storefront_categories', 'id')->where('tenant_id', $tenantId)],
             'vat_applicable'          => ['boolean'],
         ]);
+    }
+
+    /** Enquiries arrive by WhatsApp, so a price-on-request service needs a number to receive them. */
+    private function priceOnRequestProblem(Request $request, $tenant, array &$validated): ?string
+    {
+        if (! $request->boolean('price_on_request')) {
+            $validated['price_on_request'] = false;
+
+            return null;
+        }
+
+        $validated['price_on_request'] = true;
+        $validated['price']            = 0;
+
+        return blank($tenant->storefront?->whatsapp_number)
+            ? 'Add your WhatsApp number in Storefront Settings first. Customers use it to ask for the price.'
+            : null;
     }
 
     private function authorizeService(Request $request, StorefrontService $storefrontService): void

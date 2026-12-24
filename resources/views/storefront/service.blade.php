@@ -14,7 +14,7 @@
     'name' => $service->name,
     'description' => \Illuminate\Support\Str::limit(strip_tags((string) $service->description), 300) ?: null,
     'provider' => ['@type' => 'Organization', 'name' => $tenant->name],
-    'offers' => ['@type' => 'Offer', 'priceCurrency' => 'NGN', 'price' => number_format((float) $service->price, 2, '.', '')],
+    'offers' => $service->isPriceOnRequest() ? null : ['@type' => 'Offer', 'priceCurrency' => 'NGN', 'price' => number_format((float) $service->price, 2, '.', '')],
 ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
 </script>
 @endpush
@@ -60,6 +60,9 @@
         @endphp
         <span class="inline-block text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full text-white mb-3" style="background-color: {{ $tenant->accentColor() }};">Service</span>
         <h1 class="font-display text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight">{{ $service->name }}</h1>
+        @if($service->isPriceOnRequest())
+        <p class="text-xl font-semibold text-gray-900 mt-3">Contact for price</p>
+        @else
         <p class="text-2xl font-semibold text-gray-900 mt-3">
             ₦{{ number_format($unitPrice, 2) }}
             @if($vatApplicable)
@@ -69,11 +72,26 @@
         @if($vatApplicable)
         <p class="text-xs text-gray-400 mt-1">₦{{ number_format($unitPrice + $unitVat, 2) }} incl. VAT (7.5%)</p>
         @endif
+        @endif
 
         @if($service->description)
         <p class="mt-5 text-sm text-gray-500 leading-relaxed">{{ $service->description }}</p>
         @endif
 
+        @if($service->isPriceOnRequest())
+        @php $enquiry = $tenant->storefront?->whatsappLink('Hello, I would like to know the price of "' . $service->name . '". ' . url()->current()); @endphp
+        <div class="mt-7">
+            @if($enquiry)
+            <a href="{{ $enquiry }}" target="_blank" rel="noopener nofollow"
+               style="background-color: {{ $tenant->accentColor() }}; color: {{ $tenant->accentTextColor() }};"
+               class="inline-block px-7 py-2.5 rounded-lg text-sm font-semibold shadow-sm hover:shadow-md hover:-translate-y-px transition-all">
+                Ask for a price on WhatsApp
+            </a>
+            @else
+            <p class="text-sm text-gray-500">Please contact {{ $tenant->name }} directly for a quote.</p>
+            @endif
+        </div>
+        @else
         <form method="POST" action="{{ route('storefront.cart.add', $tenant->slug) }}" class="mt-7 flex items-end gap-3">
             @csrf
             <input type="hidden" name="type" value="service">
@@ -88,6 +106,7 @@
                 Add to Cart
             </button>
         </form>
+        @endif
         @include('storefront.partials._toast', ['anchored' => true])
     </div>
 </div>

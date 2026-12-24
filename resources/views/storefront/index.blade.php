@@ -108,9 +108,13 @@
                 <div class="p-4">
                     <p class="text-sm font-medium text-gray-900 truncate">{{ $service->name }}</p>
                     <p class="text-sm font-semibold text-gray-900 mt-1.5">
+                        @if($service->isPriceOnRequest())
+                            Contact for price
+                        @else
                         ₦{{ number_format((float) $service->price, 2) }}
                         @if($storeVatApplicable && $service->vat_applicable)
                             <span class="text-xs font-normal text-gray-400">+ VAT</span>
+                        @endif
                         @endif
                     </p>
                 </div>
