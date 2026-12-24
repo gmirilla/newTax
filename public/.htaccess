@@ -11,8 +11,10 @@ Options +FollowSymLinks -MultiViews -Indexes
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Serve symlinked asset directories directly — bypass Laravel router
-    RewriteRule ^(images|storage)(/.*)? - [L]
+    # Serve the images directory directly — bypass Laravel router.
+    # /storage is not listed: a file that exists is still served by Apache (the final rule only
+    # hands missing files to Laravel), and an upload not yet copied here falls through to PublicFileController.
+    RewriteRule ^(images)(/.*)? - [L]
 
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
