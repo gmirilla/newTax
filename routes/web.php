@@ -72,6 +72,7 @@ use Illuminate\Support\Facades\Route;
 // ─── Marketing / Public site ─────────────────────────────────────────────────
 Route::get('/robots.txt',  [\App\Http\Controllers\SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/storage/{path}', [\App\Http\Controllers\PublicFileController::class, 'show'])->where('path', '.*')->name('storage.file');
 Route::get('/',          [MarketingController::class, 'home'])->name('home');
 Route::get('/features',  [MarketingController::class, 'features'])->name('marketing.features');
 Route::get('/pricing',   [MarketingController::class, 'pricing'])->name('marketing.pricing');
