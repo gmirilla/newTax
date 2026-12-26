@@ -84,7 +84,7 @@ class VatService
         $invoices = Invoice::where('tenant_id', $tenant->id)
             ->where('vat_applicable', true)
             ->whereBetween('invoice_date', [$start, $end])
-            ->whereIn('status', ['sent', 'partial', 'paid'])
+            ->whereIn('status', Invoice::REVENUE_STATUSES)
             ->get(['vat_amount', 'amount_paid', 'total_amount']);
 
         $outputVat = $this->sumOutputVatReceived($invoices);
@@ -222,7 +222,7 @@ class VatService
         $ytdInvoices = Invoice::where('tenant_id', $tenant->id)
             ->where('vat_applicable', true)
             ->whereYear('invoice_date', $currentYear)
-            ->whereIn('status', ['sent', 'partial', 'paid'])
+            ->whereIn('status', Invoice::REVENUE_STATUSES)
             ->get(['vat_amount', 'amount_paid', 'total_amount']);
 
         $ytdOutput = $this->sumOutputVatReceived($ytdInvoices);

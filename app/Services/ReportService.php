@@ -41,7 +41,7 @@ class ReportService
         $outputVat = $this->vatService->sumOutputVatReceived(
             Invoice::where('tenant_id', $tenant->id)
                 ->whereYear('invoice_date', $year)
-                ->whereIn('status', ['sent', 'partial', 'paid'])
+                ->whereIn('status', Invoice::REVENUE_STATUSES)
                 ->get(['vat_amount', 'amount_paid', 'total_amount'])
         );
 
@@ -128,7 +128,7 @@ class ReportService
         // ── Invoice / revenue summary (for dashboard KPI cards) ─────────────
         $totalRevenue  = (float)Invoice::where('tenant_id', $tenant->id)
             ->whereYear('invoice_date', $year)
-            ->whereIn('status', ['sent', 'partial', 'paid'])
+            ->whereIn('status', Invoice::REVENUE_STATUSES)
             ->sum('subtotal');
 
         $outstanding = (float)Invoice::where('tenant_id', $tenant->id)
@@ -223,7 +223,7 @@ class ReportService
             ->where('vat_applicable', true)
             ->whereMonth('invoice_date', $month)
             ->whereYear('invoice_date', $year)
-            ->whereIn('status', ['sent', 'partial', 'paid'])
+            ->whereIn('status', Invoice::REVENUE_STATUSES)
             ->with('customer')
             ->get();
 
@@ -264,7 +264,7 @@ class ReportService
             $monthlyRevenue[$m] = (float)Invoice::where('tenant_id', $tenant->id)
                 ->whereYear('invoice_date', $year)
                 ->whereMonth('invoice_date', $m)
-                ->whereIn('status', ['sent', 'partial', 'paid'])
+                ->whereIn('status', Invoice::REVENUE_STATUSES)
                 ->sum('subtotal');
         }
 

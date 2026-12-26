@@ -43,6 +43,13 @@ class Invoice extends Model
 
     public const VAT_RATE = 7.5; // Nigerian VAT rate 7.5%
 
+    /**
+     * Statuses whose invoices count as issued revenue / output VAT in tax figures and reports.
+     * 'overdue' must be here: the nightly job turns unpaid and part-paid invoices into overdue, and an
+     * invoice must not drop out of a VAT or CIT figure just because its due date passed.
+     */
+    public const REVENUE_STATUSES = ['sent', 'partial', 'overdue', 'paid'];
+
     /** Issued invoices NRS should hear about, whatever their payment state. */
     public const FIRS_SUBMITTABLE = ['sent', 'partial', 'overdue', 'paid'];
 

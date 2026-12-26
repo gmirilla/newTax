@@ -48,7 +48,7 @@ class CitService
 
         // Total revenue (turnover)
         $grossRevenue = (float) Invoice::where('tenant_id', $tenant->id)
-            ->whereIn('status', ['sent', 'partial', 'paid'])
+            ->whereIn('status', Invoice::REVENUE_STATUSES)
             ->whereBetween('invoice_date', [$start, $end])
             ->sum('subtotal');
 
