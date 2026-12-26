@@ -103,6 +103,12 @@ class InvoiceService
                 throw ValidationException::withMessages(['amount' => 'This is a supplier bill. Pay it from the Restock Request page instead.']);
             }
 
+            // Revenue and VAT are journalled when the invoice is sent, not when it is paid, so a
+            // payment on a draft (never sent) or void/cancelled invoice is refused.
+            if (! in_array($invoice->status, ['sent', 'partial', 'overdue'], true)) {
+                throw ValidationException::withMessages(['amount' => 'Send the invoice before recording a payment. Payments can only be recorded on an issued invoice that is still unpaid.']);
+            }
+
             if ((float) $paymentData['amount'] > (float) $invoice->balance_due + 0.005) {
                 throw ValidationException::withMessages(['amount' => 'The payment is more than the balance due on this invoice.']);
             }
