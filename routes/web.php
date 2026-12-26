@@ -93,6 +93,9 @@ Route::get('/directory/category/{key}', [\App\Http\Controllers\DirectoryControll
 Route::get('/directory/{storefront}/report',  [\App\Http\Controllers\DirectoryReportController::class, 'create'])->whereNumber('storefront')->name('directory.report');
 Route::post('/directory/{storefront}/report', [\App\Http\Controllers\DirectoryReportController::class, 'store'])->whereNumber('storefront')->middleware('throttle:5,1')->name('directory.report.store');
 
+// Browser-sent CSP violation reports (no session, no CSRF; throttled and sanitised in the controller).
+Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)->middleware('throttle:30,1')->name('csp.report');
+
 // ─── Paystack Webhook (no auth, CSRF excluded — see bootstrap/app.php) ───────
 Route::post('/webhooks/paystack', [PaystackWebhookController::class, 'handle'])
     ->name('webhooks.paystack');

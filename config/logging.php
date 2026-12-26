@@ -73,6 +73,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // CSP violation reports from browsers; see config/csp.php.
+        'csp' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/csp.log'),
+            'level' => 'info',
+            'days' => 14,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

@@ -28,6 +28,12 @@ class InvoiceItem extends Model
         return $this->belongsTo(Invoice::class);
     }
 
+    /** Line amount before VAT. Views and the edit form read this; the column is `subtotal`. */
+    public function getAmountAttribute(): float
+    {
+        return (float) $this->subtotal;
+    }
+
     public function calculateTotals(): void
     {
         $this->subtotal   = round($this->quantity * $this->unit_price, 2);

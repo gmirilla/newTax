@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Baseline browser protections for every response. Headers already set by the web server are left alone.
  *
- * A Content-Security-Policy is deliberately not set yet: the pages use inline scripts and the Tailwind
- * CDN script, so a policy strict enough to matter would break them. See the security audit (A06-005, A08-001).
+ * The Content-Security-Policy is report-only until the inline scripts it flags are cleaned up
+ * (config/csp.php, security audit A06-005 / A08-001).
  */
 class SecurityHeaders
 {
@@ -31,6 +31,10 @@ class SecurityHeaders
             $defaults['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 
+        if (config('csp.enabled') && $policy = $this->policy()) {
+            $defaults[config('csp.enforce') ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only'] = $policy;
+        }
+
         foreach ($defaults as $name => $value) {
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);
@@ -38,5 +42,18 @@ class SecurityHeaders
         }
 
         return $response;
+    }
+
+    private function policy(): string
+    {
+        $parts = [];
+        foreach (config('csp.directives', []) as $directive => $sources) {
+            $parts[] = trim($directive . ' ' . implode(' ', $sources));
+        }
+        if ($uri = config('csp.report_uri')) {
+            $parts[] = 'report-uri ' . $uri;
+        }
+
+        return implode('; ', $parts);
     }
 }

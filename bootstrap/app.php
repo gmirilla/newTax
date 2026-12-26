@@ -41,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/*',
             'webhooks/paystack',
             'webhooks/payments/*',
+            'csp-report',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

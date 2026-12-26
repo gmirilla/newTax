@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'AccountTaxNG') – Nigerian Tax & Bookkeeping</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ asset('build/app.css') }}?v={{ @filemtime(public_path('build/app.css')) }}">
     {{-- Collapse plugin must load before Alpine --}}
     <script defer src="{{ asset('js/vendor/alpine-collapse-3.17.6.min.js') }}"></script>
     <script defer src="{{ asset('js/vendor/alpine-3.17.6.min.js') }}"></script>

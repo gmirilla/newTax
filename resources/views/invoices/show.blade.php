@@ -34,7 +34,8 @@
             <a href="{{ route('invoices.edit', $invoice) }}"
                class="px-4 py-1.5 border border-gray-300 text-sm rounded-md hover:bg-gray-50">Edit</a>
             @endif
-            @if(in_array($invoice->status, ['sent', 'partial']))
+            {{-- Overdue invoices are the ones still waiting to be paid, so they must be payable too. --}}
+            @if(in_array($invoice->status, ['sent', 'partial', 'overdue']))
             <button type="button" @click="showPayment = true"
                     class="px-4 py-1.5 bg-green-600 text-white text-sm rounded-md hover:bg-green-700">
                 Record Payment

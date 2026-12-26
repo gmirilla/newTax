@@ -3,9 +3,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build && npm run build:public",
+        "build": "vite build && npm run build:public && npm run build:app",
         "build:public": "node node_modules/tailwindcss3/lib/cli.js -c tailwind.public.config.cjs -i resources/css/public.css -o public/build/public.css --minify",
-        "dev": "vite"
+        "dev": "vite",
+        "build:app": "node node_modules/tailwindcss3/lib/cli.js -c tailwind.app.config.cjs -i resources/css/app-pages.css -o public/build/app.css --minify"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
