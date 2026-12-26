@@ -245,4 +245,57 @@ class InvoiceTest extends TestCase
         $this->assertCount(1, $invoice->items);
         $this->assertSame('Updated line', $invoice->items->first()->description);
     }
+
+    private function invoiceWithStatus(string $status): Invoice
+    {
+        $invoice = app(InvoiceService::class)->create(
+            $this->tenant,
+            ['customer_id' => $this->customer->id, 'invoice_date' => now()->subDays(40)->toDateString(),
+             'due_date' => now()->subDays(10)->toDateString(), 'vat_applicable' => false],
+            [['description' => 'Hosting', 'quantity' => 2, 'unit_price' => 50_000, 'vat_applicable' => false]]
+        );
+        $invoice->update(['status' => $status]);
+
+        return $invoice;
+    }
+
+    public function test_record_payment_button_shows_for_unpaid_issued_invoices_including_overdue(): void
+    {
+        foreach (['sent', 'partial', 'overdue'] as $status) {
+            $this->actingAs($this->admin)->get(route('invoices.show', $this->invoiceWithStatus($status)))
+                ->assertOk()->assertSee('showPayment = true', false);   // the button; the modal heading is always in the page
+        }
+    }
+
+    public function test_record_payment_button_is_hidden_for_draft_paid_and_void_invoices(): void
+    {
+        foreach (['draft', 'paid', 'void', 'cancelled'] as $status) {
+            $this->actingAs($this->admin)->get(route('invoices.show', $this->invoiceWithStatus($status)))
+                ->assertOk()->assertDontSee('showPayment = true', false);
+        }
+    }
+
+    public function test_an_overdue_invoice_can_be_paid_through_the_form(): void
+    {
+        $invoice = $this->invoiceWithStatus('overdue');
+        $bank = \App\Models\Account::where('tenant_id', $this->tenant->id)->where('code', '1002')->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('invoices.payment', $invoice), [
+            'payment_date' => now()->toDateString(), 'amount' => 100_000, 'method' => 'bank_transfer',
+            'payment_account_id' => $bank->id,
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $invoice->refresh();
+        $this->assertSame('paid', $invoice->status);
+        $this->assertEquals(0, $invoice->balance_due);
+    }
+
+    public function test_invoice_page_shows_each_line_amount(): void
+    {
+        $this->actingAs($this->admin)->get(route('invoices.show', $this->invoiceWithStatus('sent')))
+            ->assertOk()->assertSee('₦100,000.00');   // 2 x 50,000, in the line "Amount" column
+
+        $item = $this->invoiceWithStatus('sent')->items->first();
+        $this->assertSame(100000.0, $item->amount);
+    }
 }
