@@ -54,7 +54,7 @@ return [
             'host'     => env('BACKUP_SFTP_HOST'),
             'username' => env('BACKUP_SFTP_USERNAME'),
             'password' => env('BACKUP_SFTP_PASSWORD'),
-            'port'     => env('BACKUP_SFTP_PORT', 22),
+            'port'     => (int) env('BACKUP_SFTP_PORT', 22),   // .env values are strings; the SFTP adapter needs an int
             'root'     => env('BACKUP_SFTP_ROOT', '/home/user/backups'),
             'timeout'  => 30,
         ],
