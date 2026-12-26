@@ -169,6 +169,7 @@ class InvoiceTest extends TestCase
         );
 
         $this->actingAs($this->admin);
+        $invoice->update(['status' => 'sent']);   // payments need an issued invoice
 
         $service->recordPayment($invoice, [
             'payment_date' => now()->toDateString(),
@@ -297,5 +298,81 @@ class InvoiceTest extends TestCase
 
         $item = $this->invoiceWithStatus('sent')->items->first();
         $this->assertSame(100000.0, $item->amount);
+    }
+
+    private function vatCredits(Invoice $invoice)
+    {
+        $vat = \App\Models\Account::where('tenant_id', $this->tenant->id)->where('code', '2100')->firstOrFail();
+
+        return \App\Models\JournalEntry::where('account_id', $vat->id)->where('entry_type', 'credit')
+            ->where('description', 'like', "%{$invoice->invoice_number}%")->get();
+    }
+
+    private function draftWithVat(): Invoice
+    {
+        return app(InvoiceService::class)->create(
+            $this->tenant,
+            ['customer_id' => $this->customer->id, 'invoice_date' => now()->subDays(40)->toDateString(),
+             'due_date' => now()->subDays(10)->toDateString(), 'vat_applicable' => true],
+            [['description' => 'Hosting', 'quantity' => 1, 'unit_price' => 186_046.51, 'vat_applicable' => true]]
+        );
+    }
+
+    public function test_sending_an_invoice_journals_revenue_and_vat_once_and_payment_adds_no_vat(): void
+    {
+        \Illuminate\Support\Facades\Bus::fake();
+        $invoice = $this->draftWithVat();
+        $this->assertNull($invoice->transaction_id);
+
+        $this->actingAs($this->admin)->post(route('invoices.send', $invoice))->assertSessionHas('success');
+        $invoice->refresh();
+
+        $this->assertSame('sent', $invoice->status);
+        $this->assertNotNull($invoice->transaction_id);
+        $this->assertEqualsWithDelta(13953.49, $this->vatCredits($invoice)->sum('amount'), 0.001);
+
+        // Sending again is idempotent, and so is paying: VAT is not credited a second time.
+        $this->actingAs($this->admin)->post(route('invoices.send', $invoice));
+        $bank = \App\Models\Account::where('tenant_id', $this->tenant->id)->where('code', '1002')->firstOrFail();
+        $this->actingAs($this->admin)->post(route('invoices.payment', $invoice), [
+            'payment_date' => now()->toDateString(), 'amount' => 200_000, 'method' => 'bank_transfer', 'payment_account_id' => $bank->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertCount(1, $this->vatCredits($invoice));
+        $this->assertSame('paid', $invoice->fresh()->status);
+
+        $tx = \App\Models\Transaction::find($invoice->fresh()->transaction_id);
+        $this->assertEquals($tx->journalEntries->where('entry_type', 'debit')->sum('amount'), $tx->journalEntries->where('entry_type', 'credit')->sum('amount'));
+    }
+
+    public function test_payment_on_a_draft_invoice_is_refused(): void
+    {
+        $invoice = $this->draftWithVat();
+        $bank = \App\Models\Account::where('tenant_id', $this->tenant->id)->where('code', '1002')->firstOrFail();
+
+        $this->actingAs($this->admin)->post(route('invoices.payment', $invoice), [
+            'payment_date' => now()->toDateString(), 'amount' => 1000, 'method' => 'cash', 'payment_account_id' => $bank->id,
+        ])->assertSessionHasErrors('amount');
+
+        $this->assertSame('draft', $invoice->fresh()->status);
+        $this->assertSame(0, $invoice->payments()->count());
+        $this->assertNull($invoice->fresh()->transaction_id);
+    }
+
+    public function test_a_failed_journal_leaves_the_invoice_as_a_draft(): void
+    {
+        \Illuminate\Support\Facades\Bus::fake();
+        $invoice = $this->draftWithVat();
+        $this->partialMock(InvoiceService::class, fn ($m) => $m->shouldReceive('postRevenueJournal')->andThrow(new \RuntimeException('ledger down')));
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($this->admin)->post(route('invoices.send', $invoice));
+            $this->fail('Expected the send to fail');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('ledger down', $e->getMessage());
+        }
+
+        $this->assertSame('draft', $invoice->fresh()->status);
     }
 }

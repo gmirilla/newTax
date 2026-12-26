@@ -316,14 +316,17 @@ class InvoiceController extends Controller
     {
         $this->authorize('update', $invoice);
 
-        if ($invoice->status === 'draft') {
-            $invoice->update(['status' => 'sent']);
-        }
+        // Issuing and journalling happen together: if the journal fails, the invoice stays a draft
+        // rather than becoming 'sent' with no revenue or VAT in the ledger.
+        // postRevenueJournal() is idempotent and skips only when the required accounts are missing.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($invoice) {
+            if ($invoice->status === 'draft') {
+                $invoice->update(['status' => 'sent']);
+            }
 
-        // Post revenue recognition journal (DR AR / CR Revenue / CR VAT Payable)
-        // Idempotent — skips if already posted or if required accounts are missing
-        $invoice->load(['tenant', 'customer', 'items']);
-        $this->invoiceService->postRevenueJournal($invoice);
+            $invoice->load(['tenant', 'customer', 'items']);
+            $this->invoiceService->postRevenueJournal($invoice);
+        });
 
         $emailSent = false;
         if ($invoice->customer?->email) {
