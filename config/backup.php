@@ -80,8 +80,9 @@ return [
              *
              * For a complete list of available customization options, see https://github.com/spatie/db-dumper
              */
+            // The app's own connection: mariadb in production, pgsql on local dev machines.
             'databases' => [
-                'pgsql',
+                env('DB_CONNECTION', 'mariadb'),
             ],
         ],
 

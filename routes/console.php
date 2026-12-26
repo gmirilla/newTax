@@ -69,7 +69,8 @@ Schedule::call(fn () => \App\Models\ErrorEvent::where('bucket_at', '<', now()->s
 
 // ─── Backups ──────────────────────────────────────────────────────────────────
 // Staggered: run → clean → monitor, 30 minutes apart to avoid overlap.
-// backup:run uses pg_dump which must be available on the server PATH.
+// backup:run shells out to the database's dump tool, which must be on the server PATH:
+// mysqldump or mariadb-dump in production, pg_dump on a local PostgreSQL setup.
 
 Schedule::command('backup:run --only-db')
     ->dailyAt('02:00')
