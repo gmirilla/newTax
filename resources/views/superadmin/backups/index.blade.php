@@ -8,7 +8,7 @@
     {{-- Header actions --}}
     <div class="flex items-center justify-between">
         <p class="text-sm text-gray-500">
-            Backups run daily at 02:00 to local disk and Namecheap SFTP.
+            Backups run daily at 02:00 to the local disk and the off-site SFTP disk.
             Configure credentials in <code class="bg-gray-100 px-1 rounded">.env</code> (BACKUP_SFTP_* variables).
         </p>
         <form method="POST" action="{{ route('superadmin.backups.run') }}" x-on:submit="running = true">
@@ -91,10 +91,10 @@
 
     {{-- Setup note --}}
     <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 text-sm text-gray-600 space-y-2">
-        <p class="font-semibold text-gray-700">Before backups will work on a VPS:</p>
+        <p class="font-semibold text-gray-700">Before off-site backups will work:</p>
         <ol class="list-decimal list-inside space-y-1">
-            <li>Ensure <code class="bg-white px-1 rounded border">pg_dump</code> is installed and on the server PATH</li>
-            <li>Set <code class="bg-white px-1 rounded border">BACKUP_SFTP_*</code> variables in <code class="bg-white px-1 rounded border">.env</code> with Namecheap SFTP credentials</li>
+            <li>Ensure <code class="bg-white px-1 rounded border">mysqldump</code> (or <code class="bg-white px-1 rounded border">mariadb-dump</code>) is installed and on the server PATH</li>
+            <li>Set <code class="bg-white px-1 rounded border">BACKUP_SFTP_*</code> variables in <code class="bg-white px-1 rounded border">.env</code> with credentials for an off-site SSH host</li>
             <li>Test connectivity: <code class="bg-white px-1 rounded border">php artisan backup:run --only-db</code></li>
             <li>Add a cron entry to run the Laravel scheduler: <code class="bg-white px-1 rounded border">* * * * * php /path/to/artisan schedule:run</code></li>
         </ol>
