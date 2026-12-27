@@ -7,6 +7,7 @@ use App\Mail\DirectoryListingDecision;
 use App\Models\AuditLog;
 use App\Models\DirectoryReport;
 use App\Models\Storefront;
+use App\Services\DirectoryItemModeration;
 use App\Services\DirectoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,9 +16,9 @@ use Illuminate\View\View;
 
 class DirectoryModerationController extends Controller
 {
-    public function index(Request $request, DirectoryService $directory): View
+    public function index(Request $request, DirectoryService $directory, DirectoryItemModeration $items): View
     {
-        $tab = in_array($request->query('tab'), ['pending', 'approved', 'rejected', 'suspended'], true)
+        $tab = in_array($request->query('tab'), ['pending', 'approved', 'rejected', 'suspended', 'items'], true)
             ? $request->query('tab') : 'pending';
 
         $listings = Storefront::withoutGlobalScope('tenant')
@@ -35,14 +36,17 @@ class DirectoryModerationController extends Controller
             fn (Storefront $s) => [$s->id => $s->tenant ? $directory->publishedItemCount($s->tenant) : 0]
         );
 
+        $itemQueue = $items->queue();
+
         $reports = DirectoryReport::query()
+            ->whereNull('item_type')
             ->whereIn('storefront_id', $listings->getCollection()->pluck('id'))
             ->where('status', DirectoryReport::OPEN)
             ->orderBy('created_at')
             ->get(['storefront_id', 'reason', 'details', 'created_at'])
             ->groupBy('storefront_id');
 
-        return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts', 'reports'));
+        return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts', 'reports', 'itemQueue'));
     }
 
     public function approve(Request $request, int $storefront): RedirectResponse
@@ -79,6 +83,33 @@ class DirectoryModerationController extends Controller
         return $this->transition($request, $listing, Storefront::DIR_APPROVED, null, 'directory_listing_reinstated');
     }
 
+    /** Show an item in the directory (it was checked and is fine). */
+    public function clearItem(string $type, int $id, DirectoryItemModeration $items): RedirectResponse
+    {
+        return $this->decideItem($items, $type, $id, 'cleared', null, DirectoryReport::DISMISSED);
+    }
+
+    /** Keep one item out of the directory without touching the rest of the shop. */
+    public function hideItem(Request $request, string $type, int $id, DirectoryItemModeration $items): RedirectResponse
+    {
+        $note = $request->validate(['note' => 'required|string|max:255'])['note'];
+
+        return $this->decideItem($items, $type, $id, 'hidden', $note, DirectoryReport::ACTIONED);
+    }
+
+    private function decideItem(DirectoryItemModeration $items, string $type, int $id, string $hold, ?string $note, string $reports): RedirectResponse
+    {
+        $item = $items->find($type, $id);
+        $from = $item->directory_hold;
+        $items->set($item, $hold, $note);
+
+        DirectoryReport::where('item_type', $type)->where('item_id', $id)->where('status', DirectoryReport::OPEN)->update(['status' => $reports]);
+
+        AuditLog::record("directory_item_{$hold}", $item, ['directory_hold' => $from], ['directory_hold' => $hold, 'note' => $note], 'directory', $item->tenant_id);
+
+        return back()->with('success', $hold === 'cleared' ? 'Item is allowed in the directory.' : 'Item hidden from the directory.');
+    }
+
     private function find(int $id): Storefront
     {
         return Storefront::withoutGlobalScope('tenant')->with('tenant')->findOrFail($id);
@@ -97,7 +128,7 @@ class DirectoryModerationController extends Controller
         $listing->save();
 
         // Reports are settled by the decision: kept listings clear them, removed ones close them.
-        DirectoryReport::where('storefront_id', $listing->id)->where('status', DirectoryReport::OPEN)->update([
+        DirectoryReport::where('storefront_id', $listing->id)->whereNull('item_type')->where('status', DirectoryReport::OPEN)->update([
             'status' => in_array($to, [Storefront::DIR_APPROVED], true) ? DirectoryReport::DISMISSED : DirectoryReport::ACTIONED,
         ]);
 

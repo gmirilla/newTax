@@ -725,6 +725,8 @@ Route::middleware(['auth', 'superadmin'])
             Route::post('/{storefront}/reject',    [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reject'])->name('reject');
             Route::post('/{storefront}/suspend',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'suspend'])->name('suspend');
             Route::post('/{storefront}/reinstate', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reinstate'])->name('reinstate');
+            Route::post('/items/{type}/{id}/clear', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'clearItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.clear');
+            Route::post('/items/{type}/{id}/hide',  [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'hideItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.hide');
         });
 
         Route::post('/bulk-reminder',        [SuperAdminController::class, 'sendBulkReminder'])->name('bulk-reminder');

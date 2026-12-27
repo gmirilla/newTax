@@ -33,6 +33,7 @@ class DirectoryListingController extends Controller
             'directory_show_whatsapp' => 'boolean',
             'directory_show_phone'    => 'boolean',
             'directory_show_address'  => 'boolean',
+            'directory_show_items'    => 'boolean',
             'accept_terms'            => 'boolean',
         ]);
 
@@ -51,6 +52,12 @@ class DirectoryListingController extends Controller
             'directory_show_phone'    => $request->boolean('directory_show_phone'),
             'directory_show_address'  => $request->boolean('directory_show_address'),
         ];
+
+        if ($request->has('directory_show_items')) {
+            $fields['directory_show_items'] = $request->boolean('directory_show_items');
+            // The owner has now seen and chosen this, so no notice period is needed.
+            $fields['directory_items_from'] = $fields['directory_show_items'] ? now() : null;
+        }
 
         $changedMaterial = collect(self::MATERIAL)
             ->contains(fn ($f) => (string) $storefront->{$f} !== (string) $fields[$f]);

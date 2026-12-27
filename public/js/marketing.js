@@ -15,6 +15,23 @@
         });
     });
 
+    // Directory filters: Escape closes the panel, and empty choices stay out of the address.
+    each('[data-sheet]', function (d) {
+        d.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); }
+        });
+    });
+    each('[data-tidy-form]', function (form) {
+        var fields = form.querySelectorAll('input, select');
+        form.addEventListener('submit', function () {
+            Array.prototype.forEach.call(fields, function (f) { if (!f.value) f.disabled = true; });
+        });
+        // Coming back with the Back button restores the page as it was left.
+        window.addEventListener('pageshow', function () {
+            Array.prototype.forEach.call(fields, function (f) { f.disabled = false; });
+        });
+    });
+
     // Invoice book. Follows what the app posts: sending books the sale and the VAT owed,
     // payment moves the money to the bank and counts the VAT in the return.
     each('[data-book]', function (book) {

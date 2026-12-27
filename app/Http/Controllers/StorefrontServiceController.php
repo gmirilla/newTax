@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\StorefrontCategory;
 use App\Models\StorefrontService;
 use App\Models\StorefrontServiceImage;
+use App\Services\ThumbnailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -126,6 +127,7 @@ class StorefrontServiceController extends Controller
                 'tenant_id'              => $storefrontService->tenant_id,
                 'storefront_service_id'  => $storefrontService->id,
                 'image_path'             => $path,
+                'thumb_path'             => app(ThumbnailService::class)->make($path),
                 'sort_order'             => $currentCount++,
             ]);
         }
@@ -145,6 +147,7 @@ class StorefrontServiceController extends Controller
         if (Storage::disk('public')->exists($image->image_path)) {
             Storage::disk('public')->delete($image->image_path);
         }
+        app(ThumbnailService::class)->delete($image->thumb_path);
         $image->delete();
 
         return back()->with('success', 'Image removed.');

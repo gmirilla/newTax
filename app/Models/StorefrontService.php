@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScreenedForDirectory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,9 +10,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StorefrontService extends Model
 {
-    use SoftDeletes;
+    use ScreenedForDirectory, SoftDeletes;
 
     public const MAX_IMAGES = 4;
+
+    public const DIR_HELD    = 'held';
+    public const DIR_HIDDEN  = 'hidden';
+    public const DIR_CLEARED = 'cleared';
 
     protected $fillable = [
         'tenant_id', 'storefront_category_id', 'name', 'description',
@@ -27,11 +32,22 @@ class StorefrontService extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $m) {
+            if (! $m->exists || $m->isDirty(['name', 'description'])) {
+                $m->screenForDirectory();
+            }
+        });
+
         static::addGlobalScope('tenant', function ($query) {
             if (app()->bound('currentTenant')) {
                 $query->where('storefront_services.tenant_id', app('currentTenant')->id);
             }
         });
+    }
+
+    public function directoryText(): string
+    {
+        return $this->name . ' ' . $this->description;
     }
 
     public function tenant(): BelongsTo

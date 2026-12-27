@@ -225,6 +225,7 @@
             <div class="space-y-2">
                 <p class="text-sm font-medium text-gray-700">What shoppers see on your listing</p>
                 @foreach([
+                    ['directory_show_items',    true,  'Show my products and services, with photos and prices, so shoppers can search for them'],
                     ['directory_show_whatsapp', true,  'WhatsApp chat button'],
                     ['directory_show_phone',    false, 'Your company phone number'],
                     ['directory_show_address',  false, 'Pickup address (only if pickup is on)'],
@@ -237,6 +238,18 @@
                 </label>
                 @endforeach
             </div>
+
+            @if($withheldItems->isNotEmpty())
+            <div class="rounded-lg bg-amber-50 border border-amber-100 p-3 text-sm text-amber-900">
+                <p class="font-medium">Not shown in the directory</p>
+                <p class="mt-0.5 text-xs">These are still on sale in your own shop.</p>
+                <ul class="mt-2 space-y-1 text-xs">
+                    @foreach($withheldItems as $w)
+                    <li>{{ $w['name'] }}: {{ $w['hold'] === 'held' ? 'waiting for our team to check it' : $w['reason'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
 
             @unless($storefront->directory_terms_accepted_at)
             <label class="flex items-start gap-2 text-sm text-gray-600">

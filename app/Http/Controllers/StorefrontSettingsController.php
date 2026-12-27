@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Storefront;
+use App\Services\ThumbnailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,9 @@ class StorefrontSettingsController extends Controller
         $directory  = app(\App\Services\DirectoryService::class);
         $directoryMissing = $directory->missing($tenant, $storefront);
 
-        return view('storefront_admin.settings', compact('tenant', 'storefront', 'directoryMissing'));
+        $withheldItems = app(\App\Services\DirectoryItemModeration::class)->withheldFor($tenant->id);
+
+        return view('storefront_admin.settings', compact('tenant', 'storefront', 'directoryMissing', 'withheldItems'));
     }
 
     public function update(Request $request): RedirectResponse
@@ -84,7 +87,9 @@ class StorefrontSettingsController extends Controller
         }
 
         $path = $request->file('banner')->store("storefront/{$tenant->id}/banner", 'public');
-        $storefront->update(['banner_image' => $path]);
+        $thumbs = app(ThumbnailService::class);
+        $thumbs->delete($storefront->banner_thumb);
+        $storefront->update(['banner_image' => $path, 'banner_thumb' => $thumbs->make($path, 720, 240)]);
 
         return back()->with('success', 'Banner updated.');
     }
@@ -98,7 +103,8 @@ class StorefrontSettingsController extends Controller
             Storage::disk('public')->delete($storefront->banner_image);
         }
 
-        $storefront?->update(['banner_image' => null]);
+        app(ThumbnailService::class)->delete($storefront?->banner_thumb);
+        $storefront?->update(['banner_image' => null, 'banner_thumb' => null]);
 
         return back()->with('success', 'Banner removed.');
     }

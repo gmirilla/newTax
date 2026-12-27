@@ -6,6 +6,7 @@ use App\Models\InventoryItem;
 use App\Models\StorefrontCategory;
 use App\Models\StorefrontProduct;
 use App\Models\StorefrontProductImage;
+use App\Services\ThumbnailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -104,6 +105,7 @@ class StorefrontProductController extends Controller
                 'tenant_id'              => $storefrontProduct->tenant_id,
                 'storefront_product_id'  => $storefrontProduct->id,
                 'image_path'             => $path,
+                'thumb_path'             => app(ThumbnailService::class)->make($path),
                 'sort_order'             => $currentCount++,
             ]);
         }
@@ -123,6 +125,7 @@ class StorefrontProductController extends Controller
         if (Storage::disk('public')->exists($image->image_path)) {
             Storage::disk('public')->delete($image->image_path);
         }
+        app(ThumbnailService::class)->delete($image->thumb_path);
         $image->delete();
 
         return back()->with('success', 'Image removed.');
