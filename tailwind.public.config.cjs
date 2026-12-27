@@ -8,7 +8,10 @@ module.exports = {
     content: [
         './resources/views/marketing/**/*.blade.php',
         './resources/views/storefront/**/*.blade.php',
+        './resources/views/directory/**/*.blade.php',
+        './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php',
         './public/js/image-tour.js',
+        './public/js/marketing.js',
     ],
     theme: {
         extend: {

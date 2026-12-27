@@ -19,26 +19,29 @@
 @endpush
 
 @section('article')
-<div class="not-prose border border-slate-200 rounded-2xl p-6 bg-[#F5F7FA]"
-     x-data="payeCalc(@js($bands))">
-    <div class="grid sm:grid-cols-2 gap-4">
-        <label class="block text-sm font-semibold text-[#0A1A2F]">Monthly gross salary (₦)
-            <input type="number" min="0" step="1000" x-model.number="monthly" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal">
+<div class="p-6 lg:p-8 rounded-[10px] bg-[color:var(--canary)] text-[color:var(--ink)]" data-paye data-bands="{{ json_encode($bands) }}">
+    <div class="grid sm:grid-cols-2 gap-5">
+        <label class="mk-label">Monthly salary before tax (₦)
+            <input class="mk-input" type="number" inputmode="numeric" min="0" step="1000" value="500000" data-in="salary">
         </label>
-        <label class="block text-sm font-semibold text-[#0A1A2F]">Annual rent paid (₦, optional)
-            <input type="number" min="0" step="10000" x-model.number="rent" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal">
+        <label class="mk-label">Rent you pay in a year (₦, optional)
+            <input class="mk-input" type="number" inputmode="numeric" min="0" step="10000" value="0" data-in="rent">
         </label>
     </div>
-    <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" x-model="pension"> Deduct 8% employee pension</label>
-
-    <dl class="mt-5 grid sm:grid-cols-2 gap-3 text-sm">
-        <div class="bg-white rounded-xl p-4"><dt class="text-[#64748B]">Monthly PAYE</dt><dd class="text-2xl font-bold text-[#0A1A2F]" x-text="fmt(monthlyTax)"></dd></div>
-        <div class="bg-white rounded-xl p-4"><dt class="text-[#64748B]">Monthly take-home</dt><dd class="text-2xl font-bold text-green-700" x-text="fmt(takeHome)"></dd></div>
-        <div class="bg-white rounded-xl p-4"><dt class="text-[#64748B]">Annual taxable income</dt><dd class="font-semibold" x-text="fmt(taxable)"></dd></div>
-        <div class="bg-white rounded-xl p-4"><dt class="text-[#64748B]">Effective tax rate</dt><dd class="font-semibold" x-text="effective"></dd></div>
-    </dl>
-    <p class="mt-4 text-xs text-[#64748B]">Estimate only. It treats the whole salary as the pension base; in payroll the base is basic + housing + transport. It ignores NHF, NHIS and other reliefs.</p>
+    <label class="mt-4 flex items-center gap-3 min-h-[2.75rem]"><input type="checkbox" class="h-5 w-5" checked data-in="pension"> Take off 8% employee pension</label>
+    <div class="mt-4" aria-live="polite">
+        <p class="text-lg">Take-home pay each month</p>
+        <p class="mk-price" data-out="net">₦0</p>
+        <div class="mt-5">
+            <div class="mk-row"><span>PAYE each month</span><span data-out="paye">₦0</span></div>
+            <div class="mk-row"><span>Pension each month</span><span data-out="pension">₦0</span></div>
+            <div class="mk-row"><span>Taxable income in a year</span><span data-out="taxable">₦0</span></div>
+            <div class="mk-row !border-b-0"><span>Tax as a share of salary</span><span data-out="effective">0%</span></div>
+        </div>
+    </div>
+    <noscript><p class="mt-4">The calculator needs JavaScript. The bands are listed below.</p></noscript>
 </div>
+<p>This is an estimate. It works out pension on the whole salary, while real payroll uses basic, housing and transport only. NHF, health insurance and other reliefs are left out.</p>
 
 <h2>How the calculation works</h2>
 <ul>
@@ -49,44 +52,9 @@
 </ul>
 
 <h2>2026 PAYE bands</h2>
-<div class="not-prose overflow-x-auto">
-<table class="w-full text-sm border border-slate-100 rounded-xl overflow-hidden">
-    <thead class="bg-slate-50 text-left text-xs uppercase text-[#64748B]"><tr><th class="p-3">Annual taxable income</th><th class="p-3 text-right">Rate</th></tr></thead>
-    <tbody class="divide-y divide-slate-100">
-        @php $from = 0; @endphp
-        @foreach($bands as $b)
-            @php $to = $b['limit'] >= PHP_INT_MAX ? null : $from + $b['limit']; @endphp
-            <tr>
-                <td class="p-3">{{ $to === null ? 'Above ₦' . number_format($from) : '₦' . number_format($from) . ' – ₦' . number_format($to) }}</td>
-                <td class="p-3 text-right font-semibold">{{ $b['rate'] }}%</td>
-            </tr>
-            @php $from = $to; @endphp
-        @endforeach
-    </tbody>
-</table>
-</div>
+@include('marketing.partials.paye-table')
 
 <h2>Employer duties</h2>
 <p>Employers deduct PAYE from each payslip and remit it to the State Internal Revenue Service where the employee works, normally by the 10th of the following month. Pension contributions go to the employee's pension administrator.</p>
 <p>AccountTaxNG calculates PAYE, pension and NHF on every payroll run and produces payslips. See <a href="{{ route('marketing.features') }}#payroll">payroll features</a>.</p>
-
-<script>
-function payeCalc(bands) {
-    return {
-        monthly: 500000, rent: 0, pension: true, bands,
-        get annual() { return (Number(this.monthly) || 0) * 12; },
-        get rentRelief() { return Math.min(0.2 * (Number(this.rent) || 0), 500000); },
-        get taxable() { return Math.max(0, this.annual - (this.pension ? this.annual * 0.08 : 0) - this.rentRelief); },
-        get annualTax() {
-            let rem = this.taxable, tax = 0;
-            for (const b of this.bands) { if (rem <= 0) break; const part = Math.min(rem, b.limit); tax += part * b.rate / 100; rem -= part; }
-            return tax;
-        },
-        get monthlyTax() { return this.annualTax / 12; },
-        get takeHome() { return (Number(this.monthly) || 0) - this.monthlyTax - (this.pension ? (Number(this.monthly) || 0) * 0.08 : 0); },
-        get effective() { return this.annual > 0 ? (this.annualTax / this.annual * 100).toFixed(1) + '%' : '0%'; },
-        fmt(n) { return '₦' + Math.round(n).toLocaleString('en-NG'); },
-    };
-}
-</script>
 @endsection

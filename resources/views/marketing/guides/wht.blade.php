@@ -11,16 +11,7 @@
 
 <h2>Typical rates</h2>
 <p>These are the rates AccountTaxNG applies. The exact rate depends on the type of payment and on whether the payee is a company or an individual.</p>
-<div class="overflow-x-auto not-prose">
-<table class="w-full text-sm border border-slate-100 rounded-xl overflow-hidden">
-    <thead class="bg-slate-50 text-left text-xs uppercase text-[#64748B]"><tr><th class="p-3">Payment</th><th class="p-3 text-right">Company</th><th class="p-3 text-right">Individual</th></tr></thead>
-    <tbody class="divide-y divide-slate-100">
-        @foreach([['Contracts (construction, supply)','5%','5%'],['Professional services','5%','10%'],['Management / technical services','5%','10%'],['Rent / lease','10%','10%'],['Dividends','10%','10%'],['Interest / royalties','10%','10%']] as [$t,$c,$i])
-        <tr><td class="p-3">{{ $t }}</td><td class="p-3 text-right font-semibold">{{ $c }}</td><td class="p-3 text-right font-semibold">{{ $i }}</td></tr>
-        @endforeach
-    </tbody>
-</table>
-</div>
+@include('marketing.partials.wht-table')
 
 <h2>Remitting what you deduct</h2>
 <p>WHT you deduct is generally due to the relevant tax authority by the <strong>21st of the month after the payment</strong>. Federal agencies handle payments by companies, and State Internal Revenue Services handle individuals and some others. Keep proof of every remittance.</p>

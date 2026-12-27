@@ -93,7 +93,7 @@ class SeoTest extends TestCase
         $html = html_entity_decode($html);
 
         foreach (\App\Services\PayeService::TAX_BANDS as $band) {
-            $this->assertStringContainsString('rate\u0022:' . $band['rate'], $html);
+            $this->assertStringContainsString('"rate":' . $band['rate'], $html);
         }
         $this->assertStringContainsString('₦800,000', $html);
     }
