@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Str;
+
 /** The shopper's current choices in the directory, and the links that change one of them. */
 class DirectoryFilters
 {
@@ -38,6 +40,24 @@ class DirectoryFilters
         }
 
         return route('directory.index', array_filter($all, fn ($v) => $v !== null && $v !== '' && $v !== 'shops'));
+    }
+
+    /**
+     * Like url(), but when only a state and/or category would be left, the clean page for them
+     * ("Food in Lagos"), which search engines can list.
+     */
+    public function page(array $change = []): string
+    {
+        $left = array_filter($change + $this->active(), fn ($v) => $v !== null);
+        $state = isset($left['state']) ? Str::slug($left['state']) : null;
+
+        return match (true) {
+            $this->view !== 'shops' || $this->sort !== 'best' || array_diff_key($left, ['state' => 1, 'category' => 1]) !== [] => $this->url($change),
+            isset($left['state'], $left['category']) => route('directory.place', [$state, $left['category']]),
+            isset($left['state'])    => route('directory.state', $state),
+            isset($left['category']) => route('directory.category', $left['category']),
+            default                  => route('directory.index'),
+        };
     }
 
     /** @return list<array{label:string,url:string,without:array}> */

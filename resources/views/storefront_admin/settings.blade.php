@@ -129,7 +129,7 @@
         $dirColours = ['none' => 'gray', 'pending' => 'amber', 'approved' => 'green', 'rejected' => 'red', 'suspended' => 'red'];
         $dirStatus = $storefront->directory_status ?? 'none';
     @endphp
-    <form method="POST" action="{{ route('storefront.directory.update') }}" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5"
+    <form method="POST" action="{{ route('storefront.directory.update') }}" data-listing-form class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5"
           x-data="{ on: {{ old('directory_opt_in', $storefront->directory_opt_in) ? 'true' : 'false' }} }">
         @csrf
         <div class="flex items-start justify-between gap-3">
@@ -164,6 +164,30 @@
         </label>
 
         <div x-show="on" x-cloak class="space-y-4">
+            <div class="grid lg:grid-cols-2 gap-4">
+                <div>
+                    <p class="text-sm font-medium text-gray-700 mb-1">Your card in the directory</p>
+                    <iframe data-listing-preview data-src="{{ route('storefront.directory.preview') }}" src="{{ route('storefront.directory.preview') }}" loading="lazy" title="Preview of your directory card"
+                            class="w-full h-[33rem] rounded-lg border border-gray-200 bg-white"></iframe>
+                    <p class="mt-1 text-xs text-gray-400">Changes as you type. Nothing is saved until you press Save.</p>
+                    @if($storefront->directoryLive())
+                    <a href="{{ route('directory.show', $storefront->id) }}" target="_blank" rel="noopener" class="text-sm text-green-700 underline">See your live listing</a>
+                    @endif
+                </div>
+                <div>
+                    @if($listingTips)
+                    <p class="text-sm font-medium text-gray-700 mb-1">Ways to improve it</p>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        @foreach($listingTips as $tip)
+                        <li>{{ $tip['text'] }}@if($tip['to']) <a href="{{ route($tip['to']) }}" class="text-green-700 underline whitespace-nowrap">Do it now</a>@endif</li>
+                        @endforeach
+                    </ul>
+                    @else
+                    <p class="text-sm text-gray-600">Your listing has everything shoppers look for.</p>
+                    @endif
+                </div>
+            </div>
+
             @if(!empty($directoryMissing) && !$storefront->directory_opt_in)
             <div class="rounded-lg bg-gray-50 border border-gray-100 px-4 py-3 text-xs text-gray-600">
                 <p class="font-medium mb-1">To be listed you need:</p>
@@ -229,6 +253,7 @@
                     ['directory_show_whatsapp', true,  'WhatsApp chat button'],
                     ['directory_show_phone',    false, 'Your company phone number'],
                     ['directory_show_address',  false, 'Pickup address (only if pickup is on)'],
+                    ['directory_show_orders',   false, 'Roughly how many online orders you have completed, for example "20+ orders completed" (shown from 20)'],
                 ] as [$field, $default, $label])
                 <label class="flex items-center gap-2 text-sm text-gray-600">
                     <input type="hidden" name="{{ $field }}" value="0">
@@ -300,3 +325,7 @@
 
 </div>
 @endsection
+
+@push('scripts')
+<script defer src="{{ asset('js/listing-preview.js') }}?v={{ @filemtime(public_path('js/listing-preview.js')) }}"></script>
+@endpush

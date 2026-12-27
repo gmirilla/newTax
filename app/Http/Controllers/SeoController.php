@@ -60,6 +60,9 @@ class SeoController extends Controller
                     $urls[] = ['loc' => route('directory.category', $key), 'priority' => '0.5'];
                 }
             }
+            foreach ($directory->pairs($min) as $pair) {
+                $urls[] = ['loc' => route('directory.place', [$directory->stateSlug($pair['state']), $pair['category']]), 'priority' => '0.4'];
+            }
         }
 
         // Public shops that are switched on, plus their published products and services.

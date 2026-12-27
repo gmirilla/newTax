@@ -49,6 +49,33 @@ class DirectoryModerationController extends Controller
         return view('superadmin.directory.index', compact('listings', 'tab', 'counts', 'itemCounts', 'reports', 'itemQueue'));
     }
 
+    /** One listing with everything needed to decide: what shoppers will see, every item, and its history. */
+    public function review(int $storefront, DirectoryService $directory, DirectoryItemModeration $items): View
+    {
+        $listing = $this->find($storefront);
+        abort_unless($listing->tenant, 404);
+
+        return view('superadmin.directory.review', [
+            'l'         => $listing,
+            'items'     => $items->allFor($listing),
+            'itemCount' => $directory->publishedItemCount($listing->tenant),
+            'missing'   => $directory->missing($listing->tenant, $listing),
+            'reports'   => DirectoryReport::where('storefront_id', $listing->id)->whereNull('item_type')->latest()->limit(50)->get(),
+            'history'   => AuditLog::with('user:id,name')->where('auditable_type', Storefront::class)->where('auditable_id', $listing->id)
+                ->where('event', 'like', 'directory_listing_%')->latest('id')->limit(30)->get(),
+        ]);
+    }
+
+    /** The card and quick look exactly as shoppers would see them, for the frame on the review page. */
+    public function preview(int $storefront, DirectoryService $directory): View
+    {
+        $listing = $this->find($storefront);
+        abort_unless($listing->tenant, 404);
+        $preview = $directory->preview($listing, $listing->tenant);
+
+        return view('directory.preview', ['c' => $preview['card'], 's' => $preview['look']]);
+    }
+
     public function approve(Request $request, int $storefront): RedirectResponse
     {
         $listing = $this->find($storefront);
@@ -124,6 +151,7 @@ class DirectoryModerationController extends Controller
         $listing->directory_reviewed_by = $request->user()->id;
         if ($to === Storefront::DIR_APPROVED && $from === Storefront::DIR_PENDING) {
             $listing->directory_approved_at = now();
+            $listing->directory_listed_since ??= now();
         }
         $listing->save();
 

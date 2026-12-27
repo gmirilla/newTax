@@ -80,6 +80,9 @@
                 </div>
 
                 <div class="flex flex-col gap-2 w-full sm:w-64">
+                    @if($l->tenant)
+                    <a href="{{ route('superadmin.directory.review', $l->id) }}" class="w-full px-3 py-1.5 border border-gray-300 text-gray-800 text-sm text-center rounded-lg hover:bg-gray-50">Review in full</a>
+                    @endif
                     @if($tab === 'pending')
                     <form method="POST" action="{{ route('superadmin.directory.approve', $l->id) }}">@csrf
                         <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Approve</button>

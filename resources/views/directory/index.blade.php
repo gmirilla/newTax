@@ -14,6 +14,10 @@
 @if($landing)
 @section('breadcrumb')
 <a href="{{ route('directory.index') }}" class="mk-link">All shops</a>
+@if(count($landing['where']) === 2)
+<span aria-hidden="true">/</span> <a href="{{ $showing->page(['category' => null]) }}" class="mk-link">{{ $filters['state'] }}</a>
+<span aria-hidden="true">/</span> <a href="{{ $showing->page(['state' => null]) }}" class="mk-link">{{ $categories[$filters['category']] }}</a>
+@endif
 @endsection
 @endif
 
@@ -104,7 +108,7 @@
         <nav class="dir-cats" aria-label="Categories">
             @foreach($categories as $key => $label)
             @continue(! isset($categoryCounts[$key]))
-            <a href="{{ $showing->any() && $showing->url(['category' => null]) !== route('directory.index') ? $showing->url(['category' => $key]) : route('directory.category', $key) }}"
+            <a href="{{ $showing->page(['category' => $key]) }}"
                @if($filters['category'] === $key) aria-current="true" @endif>{{ $label }} <span>{{ $categoryCounts[$key] }}</span></a>
             @endforeach
         </nav>
@@ -115,6 +119,7 @@
                 <a href="{{ $showing->url(['view' => 'shops']) }}#results" @if($view === 'shops') aria-current="page" @endif>{{ $plural($total['shops'], 'shop') }}</a>
                 <a href="{{ $showing->url(['view' => 'items']) }}#results" @if($view === 'items') aria-current="page" @endif>{{ $plural($total['items'], 'item') }}</a>
             </nav>
+            <a href="{{ route('directory.saved') }}" rel="nofollow" class="dir-saved-link" data-saved-link hidden>Saved shops (<span data-saved-count>0</span>)</a>
             @if($chips)
             <ul class="dir-chips" aria-label="Your filters">
                 @foreach($chips as $chip)
@@ -173,10 +178,10 @@
 
         @if($stateCounts)
         <nav aria-label="Browse by state" class="mt-14">
-            <h2 class="!text-2xl mb-3">Browse by state</h2>
+            <h2 class="!text-2xl mb-3">{{ $landing && $filters['category'] ? $categories[$filters['category']] . ' by state' : 'Browse by state' }}</h2>
             <ul class="flex flex-wrap gap-x-6">
                 @foreach($stateCounts as $name => $n)
-                <li><a href="{{ route('directory.state', \Illuminate\Support\Str::slug($name)) }}" class="mk-link inline-block py-2">{{ $name }} ({{ $n }})</a></li>
+                <li><a href="{{ $landing && $filters['category'] ? $showing->page(['state' => $name]) : route('directory.state', \Illuminate\Support\Str::slug($name)) }}" class="mk-link inline-block py-2">{{ $name }} ({{ $n }})</a></li>
                 @endforeach
             </ul>
         </nav>

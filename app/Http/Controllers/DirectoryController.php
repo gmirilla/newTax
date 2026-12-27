@@ -38,7 +38,7 @@ class DirectoryController extends Controller
         $state = $this->directory->stateFromSlug($slug);
         abort_if($state === null, 404);
 
-        return $this->landing($request, 'state', $state,
+        return $this->landing($request, ['state' => $state],
             "Online shops and services in {$state}",
             "Browse Nigerian online shops and service providers in {$state}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
             "Shops and service providers in {$state} that chose to be listed on AccountTaxNG.");
@@ -50,17 +50,53 @@ class DirectoryController extends Controller
         $label = config('directory.categories')[$key] ?? null;
         abort_if($label === null, 404);
 
-        return $this->landing($request, 'category', $key,
+        return $this->landing($request, ['category' => $key],
             "{$label} shops in Nigeria",
             "Find Nigerian online shops and service providers in {$label}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
             "{$label} shops and service providers across Nigeria that chose to be listed on AccountTaxNG.");
     }
 
-    private function landing(Request $request, string $by, string $value, string $h1, string $description, string $intro): View
+    /** /directory/state/{slug}/{key}: one category in one state, "Food shops in Lagos". */
+    public function place(Request $request, string $slug, string $key): View
+    {
+        $state = $this->directory->stateFromSlug($slug);
+        $label = config('directory.categories')[$key] ?? null;
+        abort_if($state === null || $label === null, 404);
+
+        return $this->landing($request, ['state' => $state, 'category' => $key],
+            "{$label} shops in {$state}",
+            "Find {$label} shops and service providers in {$state}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
+            "{$label} shops and service providers in {$state} that chose to be listed on AccountTaxNG.");
+    }
+
+    /** One shop at a glance. Opens as a panel over the results, or as its own page without JavaScript. */
+    public function show(Request $request, int $storefront): View
+    {
+        $shop = $this->directory->find($storefront);
+        abort_if($shop === null, 404);
+
+        return view($request->boolean('panel') ? 'directory._look' : 'directory.show', ['s' => $this->directory->look($shop)]);
+    }
+
+    /** Shops saved on the visitor's device. The list lives in their browser; we only look the ids up. */
+    public function saved(Request $request): View
+    {
+        $ids = $request->validate(['ids' => ['nullable', 'string', 'max:700', 'regex:/^\d{1,10}(,\d{1,10})*$/']])['ids'] ?? '';
+        $ids = array_slice(array_values(array_unique(array_map('intval', array_filter(explode(',', $ids))))), 0, (int) config('directory.saved_max'));
+
+        if (! $request->boolean('panel')) {
+            return view('directory.saved');
+        }
+        $cards = $this->directory->saved($ids);
+
+        return view('directory._saved', ['cards' => $cards, 'gone' => count($ids) - $cards->count()]);
+    }
+
+    private function landing(Request $request, array $where, string $h1, string $description, string $intro): View
     {
         $page = $request->validate(['page' => 'nullable|integer|min:1']);
 
-        return $this->page([$by => $value] + $page, null, compact('by', 'value', 'h1', 'description', 'intro'));
+        return $this->page($where + $page, null, compact('where', 'h1', 'description', 'intro'));
     }
 
     /** @param bool|null $noindex null = decide from how many shops a landing page has */
@@ -98,8 +134,9 @@ class DirectoryController extends Controller
             'filtered'  => $noindex,
             'landing'   => $landing,
             'liveShops' => $liveShops,
-            'stateCounts'    => $this->directory->counts('state'),
-            'categoryCounts' => $this->directory->counts('category'),
+            // A landing page counts within itself: categories in this state, states with this category.
+            'stateCounts'    => $this->directory->counts('state', ['category' => $landing['where']['category'] ?? null]),
+            'categoryCounts' => $this->directory->counts('category', ['state' => $landing['where']['state'] ?? null]),
         ]);
     }
 

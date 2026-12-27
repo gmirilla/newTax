@@ -20,8 +20,9 @@ class StorefrontSettingsController extends Controller
         $directoryMissing = $directory->missing($tenant, $storefront);
 
         $withheldItems = app(\App\Services\DirectoryItemModeration::class)->withheldFor($tenant->id);
+        $listingTips   = $directory->tips($tenant, $storefront);
 
-        return view('storefront_admin.settings', compact('tenant', 'storefront', 'directoryMissing', 'withheldItems'));
+        return view('storefront_admin.settings', compact('tenant', 'storefront', 'directoryMissing', 'withheldItems', 'listingTips'));
     }
 
     public function update(Request $request): RedirectResponse

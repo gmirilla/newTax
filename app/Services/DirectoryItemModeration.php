@@ -8,6 +8,7 @@ use App\Models\StorefrontProduct;
 use App\Models\StorefrontService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /** Holding, hiding and allowing single products and services in the public directory. */
 class DirectoryItemModeration
@@ -52,6 +53,29 @@ class DirectoryItemModeration
                     'reports' => $reports->get("$type:{$m->id}", collect()),
                 ]);
         })->sortBy(fn ($i) => $i['hold'] === 'hidden' ? 1 : 0)->values();
+    }
+
+    /**
+     * Every published item of one shop as a moderator needs to see it, problems first.
+     *
+     * @return Collection<int,array>
+     */
+    public function allFor(Storefront $shop, int $limit = 100): Collection
+    {
+        return collect(self::MODELS)->flatMap(fn (string $model, string $type) => $model::withoutGlobalScope('tenant')
+            ->with(['images' => fn ($q) => $q->withoutGlobalScope('tenant')])
+            ->where('tenant_id', $shop->tenant_id)->where('is_published', true)
+            ->orderByRaw("case when directory_hold in ('held', 'hidden') then 0 else 1 end")->orderBy('id')->limit($limit)->get()
+            ->map(fn ($m) => [
+                'type'   => $type,
+                'id'     => $m->id,
+                'name'   => $this->name($m),
+                'text'   => Str::limit(trim(Str::after($m->directoryText(), $this->name($m))), 200),
+                'photos' => $m->images->map(fn ($i) => $i->thumbUrl())->all(),
+                'url'    => route("storefront.$type", [$shop->tenant->slug, $m->id]),
+                'hold'   => $m->directory_hold,
+                'reason' => $m->directory_hold_reason,
+            ]))->sortBy(fn ($i) => in_array($i['hold'], ['held', 'hidden'], true) ? 0 : 1)->take($limit)->values();
     }
 
     /** What the owner sees in settings: their own items that are not in the directory, and why. */

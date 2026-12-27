@@ -31,6 +31,7 @@
 
         <ul class="mt-3 space-y-0.5">
             @if($c['from_price'])<li><strong class="text-[color:var(--ink)]">From {{ $c['from_price'] }}</strong></li>@endif
+            @if($c['orders'])<li>{{ $c['orders'] }}</li>@endif
             @if($c['delivery'])<li>{{ $c['delivery'] }}</li>@endif
             @if($c['phone'])<li>Phone: {{ $c['phone'] }}</li>@endif
             @if($c['address'])<li>Pickup: {{ $c['address'] }}</li>@endif
@@ -42,6 +43,10 @@
             <a href="{{ $c['whatsapp'] }}" rel="nofollow noopener" target="_blank" class="mk-btn mk-btn-line" aria-label="WhatsApp {{ $c['name'] }}">WhatsApp</a>
             @endif
         </div>
-        <a href="{{ route('directory.report', $c['id']) }}" rel="nofollow" class="dir-report" aria-label="Report {{ $c['name'] }}">Report this listing</a>
+        <div class="dir-acts">
+            <a href="{{ $c['look'] }}" rel="nofollow" data-look aria-label="Quick look at {{ $c['name'] }}">Quick look</a>
+            @include('directory._save', ['id' => $c['id'], 'name' => $c['name']])
+            <a href="{{ route('directory.report', $c['id']) }}" rel="nofollow" class="ml-auto" aria-label="Report {{ $c['name'] }}">Report</a>
+        </div>
     </div>
 </article>

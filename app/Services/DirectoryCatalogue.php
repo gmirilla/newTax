@@ -21,6 +21,21 @@ class DirectoryCatalogue
 {
     public const TYPES = ['product', 'service'];
 
+    /** @var array{tenant:int,show:bool}|null */
+    private ?array $preview = null;
+
+    /**
+     * The same catalogue for one shop that may not be public yet, for its owner or a moderator.
+     * Held and hidden items stay out, exactly as they would once the listing is live.
+     */
+    public function previewing(int $tenantId, bool $showItems): static
+    {
+        $copy = clone $this;
+        $copy->preview = ['tenant' => $tenantId, 'show' => $showItems];
+
+        return $copy;
+    }
+
     /** Rows: type, id, tenant_id, name, price (null = ask the shop), vat, sort_order, listed_at. */
     private function items(?string $type = null): Builder
     {
@@ -34,9 +49,13 @@ class DirectoryCatalogue
             ->selectRaw("'service' as type, p.id, p.tenant_id, p.name, case when p.price_on_request = ? then null else p.price end as price, p.vat_applicable as vat, p.sort_order, p.created_at as listed_at", [true]);
 
         foreach ([$products, $services] as $query) {
-            $query->join('storefronts as sf', 'sf.tenant_id', '=', 'p.tenant_id')
-                ->where('sf.directory_show_items', true)->where('sf.directory_items_from', '<=', now())
-                ->where(fn ($q) => $q->whereNull('p.directory_hold')->orWhere('p.directory_hold', StorefrontProduct::DIR_CLEARED));
+            if ($this->preview) {
+                $query->where('p.tenant_id', $this->preview['show'] ? $this->preview['tenant'] : 0);
+            } else {
+                $query->join('storefronts as sf', 'sf.tenant_id', '=', 'p.tenant_id')
+                    ->where('sf.directory_show_items', true)->where('sf.directory_items_from', '<=', now());
+            }
+            $query->where(fn ($q) => $q->whereNull('p.directory_hold')->orWhere('p.directory_hold', StorefrontProduct::DIR_CLEARED));
         }
 
         return match ($type) {
@@ -121,6 +140,11 @@ class DirectoryCatalogue
     {
         return $this->from()->whereIn('it.tenant_id', $tenantIds ?: [0])->where('it.price', '>', 0)
             ->groupBy('it.tenant_id')->selectRaw('it.tenant_id, min(it.price) as low')->pluck('low', 'tenant_id');
+    }
+
+    public function countFor(int $tenantId): int
+    {
+        return $this->from()->where('it.tenant_id', $tenantId)->count();
     }
 
     /** One item, only if the public can see it. The caller checks that its shop is visible too. */

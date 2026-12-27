@@ -42,6 +42,15 @@ return [
     'per_page' => 12,
     'items_per_page' => 24,
 
+    // Items shown in a shop's quick look.
+    'look_items' => 8,
+
+    // "20+ orders completed" appears from the first step, if the owner allows it.
+    'order_steps' => [20, 50, 100, 250, 500, 1000, 5000],
+
+    // Most shops one device can keep in its saved list (they are looked up together).
+    'saved_max' => 60,
+
     // Below this many live shops the front page also shows a few items, so it does not look empty.
     'mixed_below' => 20,
 
@@ -63,10 +72,10 @@ return [
     // The footer link appears once this many listings are live (an empty directory looks dead).
     'nav_min_listings' => 10,
 
-    // This many different people reporting the same live listing suspends it until a moderator looks.
     // State and category pages are only indexed (and put in the sitemap) from this many listings.
     'landing_min_listings' => 3,
 
+    // This many different people reporting the same live listing suspends it until a moderator looks.
     'report_suspend_threshold' => 3,
 
     'report_reasons' => [

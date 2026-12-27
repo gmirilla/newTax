@@ -4,13 +4,18 @@ namespace App\Services;
 
 use App\Models\Plan;
 use App\Models\Storefront;
+use App\Models\SalesOrder;
+use App\Models\StorefrontOrder;
 use App\Models\StorefrontProduct;
 use App\Models\StorefrontService;
 use App\Models\Tenant;
+use App\Support\ListingTips;
+use App\Support\OrderBadge;
 use App\Support\SearchTerms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -186,7 +191,8 @@ class DirectoryService
         if ($sort === 'name') {
             $query->orderBy('storefronts.directory_name');
         } elseif ($sort === 'newest') {
-            $query->orderByDesc('storefronts.directory_approved_at');
+            // Not the approval date, or editing a listing would send it back to the top.
+            $query->orderByRaw('coalesce(storefronts.directory_listed_since, storefronts.directory_approved_at) desc');
         } else {
             if ($q = trim((string) ($filters['q'] ?? ''))) {
                 $query->orderByRaw('case when storefronts.directory_name ' . db_like() . ' ? then 0 else 1 end', [SearchTerms::pattern($q)]);
@@ -222,17 +228,37 @@ class DirectoryService
         return collect(config('nigeria_states'))->first(fn ($s) => $this->stateSlug($s) === $slug);
     }
 
-    /** Live listings per state or category, keyed by value. Only values with listings appear. */
-    public function counts(string $by): array
+    /**
+     * Live listings per state or category, keyed by value. Only values with listings appear.
+     *
+     * @param array{state?:?string,category?:?string} $within count only shops matching these
+     */
+    public function counts(string $by, array $within = []): array
     {
         $column = $by === 'state' ? 'directory_state' : 'directory_category';
         $valid  = $by === 'state' ? config('nigeria_states') : array_keys(config('directory.categories'));
 
         return $this->visibleQuery()->toBase()
-            ->reorder()->select("storefronts.$column as k", \Illuminate\Support\Facades\DB::raw('count(*) as n'))
+            ->when($within['state'] ?? null, fn ($q, $v) => $q->where('storefronts.directory_state', $v))
+            ->when($within['category'] ?? null, fn ($q, $v) => $q->where('storefronts.directory_category', $v))
+            ->reorder()->select("storefronts.$column as k", DB::raw('count(*) as n'))
             ->groupBy("storefronts.$column")->get()
             ->filter(fn ($r) => in_array($r->k, $valid, true))
             ->mapWithKeys(fn ($r) => [$r->k => (int) $r->n])->all();
+    }
+
+    /**
+     * State and category pairs with at least $min live listings, for the sitemap.
+     *
+     * @return list<array{state:string,category:string}>
+     */
+    public function pairs(int $min): array
+    {
+        return $this->visibleQuery()->toBase()->reorder()
+            ->select('storefronts.directory_state as state', 'storefronts.directory_category as category', DB::raw('count(*) as n'))
+            ->groupBy('storefronts.directory_state', 'storefronts.directory_category')->get()
+            ->filter(fn ($r) => $r->n >= $min && in_array($r->state, config('nigeria_states'), true) && array_key_exists((string) $r->category, config('directory.categories')))
+            ->map(fn ($r) => ['state' => $r->state, 'category' => $r->category])->values()->all();
     }
 
     /**
@@ -275,8 +301,9 @@ class DirectoryService
         $previews = $this->catalogue->previews($ids, SearchTerms::patterns($q));
         $prices   = $this->catalogue->lowestPrices($ids);
         $photos   = $this->catalogue->photos($previews->flatten(1));
+        $orders   = $this->orderCounts($shops->where('directory_show_orders', true)->pluck('tenant_id')->all());
 
-        return $shops->map(function (Storefront $s) use ($previews, $prices, $photos, $delivers) {
+        return $shops->map(function (Storefront $s) use ($previews, $prices, $photos, $orders, $delivers) {
             $rows  = $previews->get($s->tenant_id, collect());
             $items = $rows->map(fn ($i) => $this->item($i, $s, $photos));
 
@@ -285,8 +312,112 @@ class DirectoryService
                 'match'      => $rows->search(fn ($i) => (int) $i->matched === 1) === 0 ? $items->first() : null,
                 'from_price' => isset($prices[$s->tenant_id]) ? $this->naira($prices[$s->tenant_id]) : null,
                 'delivery'   => $this->deliveryText($s, $delivers),
+                'orders'     => OrderBadge::label((int) ($orders[$s->tenant_id] ?? 0)),
             ] + $this->card($s);
         })->values();
+    }
+
+    /** A shop the public may see right now, or null. */
+    public function find(int $id): ?Storefront
+    {
+        return $this->visibleQuery()->where('storefronts.id', $id)->first();
+    }
+
+    /**
+     * Saved shops that are still listed, in the order given.
+     *
+     * @param list<int> $ids
+     */
+    public function saved(array $ids): Collection
+    {
+        $order = array_flip($ids);
+
+        return $this->cards($this->visibleQuery()->whereIn('storefronts.id', $ids ?: [0])->get()
+            ->sortBy(fn (Storefront $s) => $order[$s->id])->values());
+    }
+
+    /** Everything the quick look shows about one shop. */
+    public function look(Storefront $s): array
+    {
+        $rows   = $this->catalogue->previews([$s->tenant_id], [], (int) config('directory.look_items'))->get($s->tenant_id, collect());
+        $photos = $this->catalogue->photos($rows);
+        $orders = $s->directory_show_orders ? (int) ($this->orderCounts([$s->tenant_id])[$s->tenant_id] ?? 0) : 0;
+        $states = $s->delivery_enabled ? array_values((array) $s->delivery_states) : [];
+        $card   = $this->card($s);
+
+        return [
+            'description' => trim((string) $s->description),
+            'items'       => $rows->map(fn ($i) => $this->item($i, $s, $photos))->all(),
+            'item_count'  => $this->catalogue->countFor($s->tenant_id),
+            'nationwide'  => count($states) >= count(config('nigeria_states')),
+            'delivers_to' => $states,
+            'pickup'      => (bool) $s->pickup_enabled,
+            'since'       => ($s->directory_listed_since ?? $s->directory_approved_at)?->format('F Y'),
+            'orders'      => OrderBadge::label($orders),
+            'share'       => 'https://wa.me/?text=' . rawurlencode("{$card['name']} on AccountTaxNG: {$card['url']}"),
+        ] + $card;
+    }
+
+    /**
+     * The card and quick look of a shop that may not be listed yet, as shoppers would see them.
+     * $s may hold unsaved changes. Only for the shop's owner or a moderator.
+     *
+     * @return array{card:array,look:array}
+     */
+    public function preview(Storefront $s, Tenant $tenant): array
+    {
+        $s = (clone $s)->forceFill([
+            'tenant_id'     => $tenant->id,
+            'tenant_slug'   => $tenant->slug,
+            'tenant_phone'  => $tenant->phone,
+            'tenant_logo'   => $tenant->logo,
+            'tenant_colour' => $tenant->invoice_accent_color,
+        ]);
+        $as = new self($this->catalogue->previewing($tenant->id, (bool) ($s->directory_show_items ?? true)));
+
+        return ['card' => $as->cards(collect([$s]))->first(), 'look' => $as->look($s)];
+    }
+
+    /** @return list<array{text:string,to:?string}> */
+    public function tips(Tenant $tenant, Storefront $s): array
+    {
+        $bare = fn (string $type) => DB::table("storefront_{$type}s as p")->where('p.tenant_id', $tenant->id)->where('p.is_published', true)
+            ->when($type === 'service', fn ($q) => $q->whereNull('p.deleted_at'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from("storefront_{$type}_images as i")->whereColumn("i.storefront_{$type}_id", 'p.id'))
+            ->count();
+
+        return ListingTips::for([
+            'items'       => $this->publishedItemCount($tenant),
+            'products_without_photo' => $bare('product'),
+            'services_without_photo' => $bare('service'),
+            'show_items'  => (bool) ($s->directory_show_items ?? true),
+            'logo'        => filled($tenant->logo),
+            'tagline'     => filled($s->directory_tagline),
+            'keywords'    => filled($s->directory_keywords),
+            'description' => mb_strlen(trim((string) $s->description)),
+            'orders'      => (int) ($this->orderCounts([$tenant->id])[$tenant->id] ?? 0),
+            'show_orders' => (bool) $s->directory_show_orders,
+        ]);
+    }
+
+    /**
+     * Completed online orders: accepted, and the sale was confirmed and not cancelled since. One
+     * customer counts once a day, so a shop cannot build up a number by ordering from itself.
+     *
+     * @return Collection<int,int> tenant id => orders
+     */
+    private function orderCounts(array $tenantIds): Collection
+    {
+        if (! $tenantIds) {
+            return collect();
+        }
+
+        return DB::table('storefront_orders as o')->join('sales_orders as so', 'so.id', '=', 'o.sales_order_id')
+            ->whereIn('o.tenant_id', $tenantIds)->whereNull('o.deleted_at')->whereNull('so.deleted_at')
+            ->where('o.status', StorefrontOrder::STATUS_ACCEPTED)->where('so.status', SalesOrder::STATUS_CONFIRMED)
+            ->groupBy('o.tenant_id')
+            ->selectRaw('o.tenant_id, count(distinct concat(lower(o.customer_email), cast(o.created_at as date))) as n')
+            ->pluck('n', 'tenant_id');
     }
 
     /** Cards for a page of items. */
@@ -319,7 +450,7 @@ class DirectoryService
             'photo'   => $photos["{$i->type}:{$i->id}"] ?? null,
             'url'     => route("storefront.{$i->type}", [$s->tenant_slug, $i->id]),
             'shop'    => $s->directory_name,
-            'shop_id' => $s->id,
+            'shop_id' => (int) $s->id,
             'shop_url' => route('storefront.index', $s->tenant_slug),
             'place'   => "{$s->directory_city}, {$s->directory_state}",
         ];
@@ -355,13 +486,14 @@ class DirectoryService
         $phone = $s->directory_show_phone ? ($s->tenant_phone ?? null) : null;
 
         return [
-            'id'        => $s->id,
+            'id'        => (int) $s->id,
             'name'      => $s->directory_name,
             'tagline'   => $s->directory_tagline,
             'category'  => $s->directoryCategoryLabel(),
             'city'      => $s->directory_city,
             'state'     => $s->directory_state,
             'url'       => route('storefront.index', $s->tenant_slug),
+            'look'      => route('directory.show', (int) $s->id),
             'banner'    => $s->banner_image ? Storage::url($s->banner_thumb ?: $s->banner_image) : null,
             'logo'      => $s->tenant_logo ? Storage::url($s->tenant_logo) : null,
             // Goes into a style attribute, so only a plain hex colour is allowed through.

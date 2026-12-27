@@ -174,3 +174,12 @@ Changed: `Storefront` model, Storefront settings view, `NoIndexPrivatePages`, `S
 - Items matching `watch_terms` in `config/directory.php` are held for a moderator under Superadmin > Shop Directory > Items to check. After changing the list run `php artisan directory:screen-items`.
 - Several people reporting one item hides that item only, not the shop.
 - Photos get a small WebP copy on upload. Run `php artisan storefront:make-thumbnails` once for older photos.
+
+## Trust and reach (Phase 2 of the UX plan, 27 December 2026)
+
+- **Quick look:** `/directory/{id}` is a normal page (not indexed) that opens as a panel when JavaScript is on (`?panel=1` returns just the panel).
+- **"Listed since"** uses `directory_listed_since`, set at the first approval and cleared when the owner leaves the directory. `directory_approved_at` moves with every re-approval, so do not use it for this or for the Newest sort.
+- **"20+ orders completed"** is off until the owner ticks it. It counts accepted online orders whose sale is confirmed, one per customer per day, rounded down to `order_steps`.
+- **State + category pages:** `/directory/state/{state}/{category}`. Indexed and in the sitemap from `landing_min_listings` shops.
+- **Saved shops** live in the visitor's browser (`dir-saved` in localStorage). The server only looks up the ids it is sent.
+- **Previews:** `DirectoryService::preview()` renders a shop that may not be public. Only the owner's settings page and Superadmin > Shop Directory > Review in full may call it.
