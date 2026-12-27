@@ -1,3 +1,139 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Marketing site. The look comes from the triplicate invoice book: the white copy
+ * goes to the customer, the yellow copy is the ledger, the pink copy is the tax.
+ * Use those three colours only for those three meanings.
+ */
+@layer base {
+    .mk { --field: #0a5c3a; --field-deep: #063d27; --ink: #0a1a2f; --body: #3b4a5c; --canary: #fbe88a; --pink: #f8cdd3; --mist: #eef4f0; --line: #d3ddd6;
+        font-family: Archivo, system-ui, sans-serif; color: var(--body); background: #fff; font-size: 1.0625rem; line-height: 1.6; }
+    .mk h1, .mk h2, .mk h3 { color: var(--ink); font-stretch: 108%; letter-spacing: -0.022em; text-wrap: balance; }
+    .mk h1 { font-size: clamp(2.4rem, 5vw, 4.25rem); line-height: 1.02; font-weight: 750; }
+    .mk h2 { font-size: clamp(1.8rem, 3.2vw, 2.75rem); line-height: 1.1; font-weight: 720; }
+    .mk h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 680; letter-spacing: -0.01em; }
+    .mk p { text-wrap: pretty; }
+    .mk :focus-visible { outline: 3px solid #1c7ed6; outline-offset: 3px; border-radius: 3px; }
+    .mk .on-field :focus-visible, .mk.on-field :focus-visible { outline-color: var(--canary); }
+    .mk .grid > * { min-width: 0; }
+    .mk [id] { scroll-margin-top: 6rem; }
+}
+
+@layer components {
+    .mk-wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
+    @media (min-width: 1024px) { .mk-wrap { padding-inline: 2rem; } }
+    .mk-sec { padding-block: clamp(4rem, 8vw, 7rem); }
+    .mk-lead { font-size: clamp(1.1rem, 1.5vw, 1.25rem); line-height: 1.55; max-width: 38rem; }
+
+    .mk-field { background: var(--field); color: #dcebe2; }
+    .mk-field h1, .mk-field h2, .mk-field h3 { color: #fff; }
+    /* Tear-off edge of the book, used once per page under the opening section. */
+    .mk-perf { position: relative; }
+    .mk-perf::after { content: ""; position: absolute; inset-inline: 0; bottom: -5px; height: 10px; z-index: 1;
+        background: radial-gradient(circle, #fff 4px, transparent 4.5px) center / 18px 10px repeat-x; }
+
+    .mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.4rem; border-radius: 6px;
+        font-weight: 650; line-height: 1.2; text-align: center; border: 2px solid transparent; transition: background-color .15s, border-color .15s; }
+    .mk-btn-main { background: var(--field); color: #fff; }
+    .mk-btn-main:hover { background: var(--field-deep); }
+    .mk-btn-line { border-color: var(--ink); color: var(--ink); }
+    .mk-btn-line:hover { background: var(--mist); }
+    .mk-field .mk-btn-main { background: var(--canary); color: var(--ink); }
+    .mk-field .mk-btn-main:hover { background: #fff2b3; }
+    .mk-field .mk-btn-line { border-color: #8fbfa6; color: #fff; }
+    .mk-field .mk-btn-line:hover { background: var(--field-deep); }
+    .mk-link { color: var(--field); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    .mk-link:hover { text-decoration-thickness: 2px; }
+    .mk-field .mk-link { color: #fff; }
+
+    /* Navigation */
+    .mk-nav { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid var(--line); }
+    .mk-nav a.mk-navlink, .mk-nav summary { display: block; padding: .5rem .7rem; font-size: .975rem; font-weight: 550; color: var(--ink); border-radius: 5px; cursor: pointer; white-space: nowrap; }
+    .mk-nav a.mk-navlink:hover, .mk-nav summary:hover { background: var(--mist); }
+    .mk-nav a[aria-current="page"] { color: var(--field); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+    .mk-nav summary { list-style: none; }
+    .mk-nav summary::-webkit-details-marker { display: none; }
+    .mk-drop { position: absolute; right: 0; top: calc(100% + .5rem); min-width: 15rem; padding: .4rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 28px rgb(10 26 47 / .14); }
+
+    /* The invoice book */
+    .mk-book { display: grid; grid-template-columns: 1fr 1fr; color: var(--ink); font-size: .95rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .mk-sheet { padding: 1.1rem 1.25rem 1.25rem; min-width: 0; }
+    .mk-sheet h3 { font-size: 1.1rem; color: var(--ink); }
+    .mk-sheet-white { grid-column: 1 / -1; position: relative; z-index: 2; background: #fff; border-radius: 4px 4px 0 0; padding: 1.5rem 1.6rem; box-shadow: 0 10px 22px rgb(6 61 39 / .35); }
+    .mk-sheet-canary { background: var(--canary); margin-left: .9rem; border-radius: 0 0 0 4px; }
+    .mk-sheet-pink { background: var(--pink); margin-right: .9rem; border-radius: 0 0 4px 0; }
+    .mk-row { display: flex; justify-content: space-between; gap: .75rem; padding-block: .4rem; border-bottom: 1px solid rgb(10 26 47 / .16); }
+    .mk-row > :last-child { white-space: nowrap; }
+    .mk-row-total { border-bottom: 0; font-weight: 720; }
+    .mk-entry { width: 100%; min-height: 2.75rem; padding: .4rem .6rem; font: inherit; color: var(--ink); background: #f3f8f5; border: 1px solid #9db5a8; border-radius: 4px; }
+    .mk-stamp { position: absolute; left: 50%; top: .55rem; margin-left: -4rem; padding: .1rem .8rem; border: 4px solid var(--field); border-radius: 6px; color: var(--field); font-size: 2rem; font-weight: 800; font-stretch: 120%;
+        transform: rotate(-9deg); opacity: 0; visibility: hidden; pointer-events: none; }
+    .is-paid .mk-stamp { opacity: .85; visibility: visible; animation: mk-stamp .22s cubic-bezier(.2, .9, .3, 1); }
+    .mk-only-paid { display: none; }
+    .is-paid .mk-only-paid { display: flex; }
+    .is-paid .mk-only-unpaid { display: none; }
+    @keyframes mk-stamp { from { transform: rotate(-9deg) scale(1.7); opacity: 0; } }
+
+    /* A product view sitting on its copy colour */
+    .mk-copy { display: grid; gap: 2rem; padding: clamp(1.5rem, 4vw, 3.5rem); border-radius: 10px; align-items: center; }
+    @media (min-width: 1024px) { .mk-copy { grid-template-columns: 5fr 7fr; gap: 3.5rem; } }
+    .mk-copy-white { background: var(--mist); }
+    .mk-copy-canary { background: var(--canary); color: #4a4320; }
+    .mk-copy-pink { background: var(--pink); color: #55343a; }
+    .mk-shot { display: block; width: 100%; height: auto; border-radius: 5px; border: 1px solid rgb(10 26 47 / .18); background: #fff; }
+
+    .mk-ticks { display: grid; gap: .6rem; }
+    .mk-ticks > li { position: relative; padding-left: 1.75rem; }
+    .mk-ticks > li::before { content: ""; position: absolute; left: .2rem; top: .42em; width: .85rem; height: .45rem; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); color: var(--field); }
+
+    .mk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .mk-table th, .mk-table td { padding: .8rem 1rem .8rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .mk-table thead :is(th, td) { color: var(--ink); font-weight: 680; border-bottom: 2px solid var(--ink); }
+    .mk-table tbody th { color: var(--ink); font-weight: 600; }
+    .mk-table .num { text-align: right; padding-right: 0; padding-left: 1rem; white-space: nowrap; }
+
+    /* Pricing */
+    .mk-plans { display: grid; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; }
+    .mk-plan { display: flex; flex-direction: column; padding: 1.75rem; border-top: 1px solid var(--line); }
+    .mk-plan:first-child { border-top: 0; }
+    .mk-plan-trial { background: var(--mist); }
+    @media (min-width: 900px) { .mk-plans { grid-auto-flow: column; grid-auto-columns: 1fr; } .mk-plan { border-top: 0; border-left: 1px solid var(--line); } .mk-plan:first-child { border-left: 0; } }
+    .mk-price { color: var(--ink); font-size: 2.6rem; line-height: 1; font-weight: 740; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .mk-toggle { display: inline-flex; padding: 4px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+    .mk-toggle button { min-height: 2.6rem; padding: .3rem 1.1rem; border-radius: 4px; font-weight: 600; color: var(--ink); }
+    .mk-toggle button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    [data-cycle="monthly"] .mk-yearly, [data-cycle="yearly"] .mk-monthly { display: none; }
+
+    /* Questions */
+    .mk-faq { border-bottom: 1px solid var(--line); }
+    .mk-faq summary { display: flex; justify-content: space-between; gap: 1.5rem; padding-block: 1.15rem; cursor: pointer; list-style: none; color: var(--ink); font-weight: 650; font-size: 1.125rem; }
+    .mk-faq summary::-webkit-details-marker { display: none; }
+    .mk-faq summary::after { content: "+"; font-size: 1.6rem; line-height: 1; font-weight: 400; color: var(--field); }
+    .mk-faq[open] summary::after { content: "\2212"; }
+    .mk-faq > div { padding-bottom: 1.4rem; max-width: 44rem; }
+
+    /* Long text: guides, legal */
+    .mk-prose { max-width: 44rem; }
+    .mk-prose > * + * { margin-top: 1.15rem; }
+    .mk-prose > h2 { font-size: 1.6rem; margin-top: 2.75rem; }
+    .mk-prose > h2:first-child { margin-top: 0; }
+    .mk-prose ul { list-style: disc; padding-left: 1.3rem; }
+    .mk-prose li + li { margin-top: .45rem; }
+    .mk-prose strong { color: var(--ink); font-weight: 650; }
+    .mk-prose a { color: var(--field); text-decoration: underline; text-underline-offset: 3px; }
+
+    .mk-label { display: block; color: var(--ink); font-weight: 600; font-size: .975rem; }
+    .mk-input { display: block; width: 100%; min-height: 3rem; margin-top: .35rem; padding: .6rem .8rem; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1.5px solid #8b9aa8; border-radius: 5px; }
+    .mk-input:focus { border-color: var(--field); }
+    .mk-error { margin-top: .35rem; color: #b42318; font-size: .95rem; font-weight: 550; }
+
+    @media (max-width: 560px) {
+        .mk-book { grid-template-columns: 1fr; }
+        .mk-sheet-canary, .mk-sheet-pink { margin-inline: .6rem; border-radius: 0; }
+        .mk-sheet-white { padding: 1.2rem; }
+        .mk-stamp { font-size: 1.5rem; margin-left: -2.2rem; top: .9rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .mk-stamp { animation: none !important; } }
+}

@@ -76,6 +76,8 @@ Route::get('/storage/{path}', [\App\Http\Controllers\PublicFileController::class
 Route::get('/',          [MarketingController::class, 'home'])->name('home');
 Route::get('/features',  [MarketingController::class, 'features'])->name('marketing.features');
 Route::get('/pricing',   [MarketingController::class, 'pricing'])->name('marketing.pricing');
+Route::get('/sell-online',     [MarketingController::class, 'sellOnline'])->name('marketing.sell-online');
+Route::get('/for-accountants', [MarketingController::class, 'accountants'])->name('marketing.accountants');
 Route::get('/about',     [MarketingController::class, 'about'])->name('marketing.about');
 Route::get('/faq',       [MarketingController::class, 'faq'])->name('marketing.faq');
 Route::get('/tax-rules', [MarketingController::class, 'taxRules'])->name('marketing.tax-rules');
@@ -84,7 +86,7 @@ Route::get('/guides',                  [MarketingController::class, 'guides'])->
 Route::get('/guides/paye-calculator',  [MarketingController::class, 'guidePaye'])->name('marketing.guide.paye');
 Route::get('/guides/vat-in-nigeria',   [MarketingController::class, 'guideVat'])->name('marketing.guide.vat');
 Route::get('/guides/withholding-tax-nigeria', [MarketingController::class, 'guideWht'])->name('marketing.guide.wht');
-Route::post('/contact',  [MarketingController::class, 'contactSubmit'])->name('marketing.contact.submit');
+Route::post('/contact',  [MarketingController::class, 'contactSubmit'])->middleware('throttle:5,1')->name('marketing.contact.submit');
 Route::get('/privacy',   [MarketingController::class, 'privacy'])->name('marketing.privacy');
 Route::get('/terms',     [MarketingController::class, 'terms'])->name('marketing.terms');
 Route::get('/directory', [\App\Http\Controllers\DirectoryController::class, 'index'])->middleware('throttle:60,1')->name('directory.index');
