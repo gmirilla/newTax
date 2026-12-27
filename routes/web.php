@@ -92,6 +92,9 @@ Route::get('/terms',     [MarketingController::class, 'terms'])->name('marketing
 Route::get('/directory', [\App\Http\Controllers\DirectoryController::class, 'index'])->middleware('throttle:60,1')->name('directory.index');
 Route::get('/directory/state/{slug}', [\App\Http\Controllers\DirectoryController::class, 'state'])->where('slug', '[a-z0-9-]+')->middleware('throttle:60,1')->name('directory.state');
 Route::get('/directory/category/{key}', [\App\Http\Controllers\DirectoryController::class, 'category'])->where('key', '[a-z0-9_-]+')->middleware('throttle:60,1')->name('directory.category');
+Route::get('/directory/state/{slug}/{key}', [\App\Http\Controllers\DirectoryController::class, 'place'])->where(['slug' => '[a-z0-9-]+', 'key' => '[a-z0-9_-]+'])->middleware('throttle:60,1')->name('directory.place');
+Route::get('/directory/saved', [\App\Http\Controllers\DirectoryController::class, 'saved'])->middleware('throttle:60,1')->name('directory.saved');
+Route::get('/directory/{storefront}', [\App\Http\Controllers\DirectoryController::class, 'show'])->where('storefront', '[0-9]{1,10}')->middleware('throttle:60,1')->name('directory.show');
 Route::get('/directory/{storefront}/report',  [\App\Http\Controllers\DirectoryReportController::class, 'create'])->whereNumber('storefront')->name('directory.report');
 Route::post('/directory/{storefront}/report', [\App\Http\Controllers\DirectoryReportController::class, 'store'])->whereNumber('storefront')->middleware('throttle:5,1')->name('directory.report.store');
 
@@ -577,6 +580,7 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::post('/settings/banner', [StorefrontSettingsController::class, 'uploadBanner'])->name('settings.banner.upload');
             Route::delete('/settings/banner', [StorefrontSettingsController::class, 'deleteBanner'])->name('settings.banner.delete');
             Route::post('/directory',       [\App\Http\Controllers\DirectoryListingController::class, 'update'])->name('directory.update');
+            Route::get('/directory/preview', [\App\Http\Controllers\DirectoryListingController::class, 'preview'])->name('directory.preview');
 
             Route::get('/categories',                     [StorefrontCategoryController::class, 'index'])->name('categories.index');
             Route::post('/categories',                    [StorefrontCategoryController::class, 'store'])->name('categories.store');
@@ -721,10 +725,14 @@ Route::middleware(['auth', 'superadmin'])
         // Shop directory moderation
         Route::prefix('directory')->name('directory.')->group(function () {
             Route::get('/',                      [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'index'])->name('index');
+            Route::get('/{storefront}/review',     [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'review'])->whereNumber('storefront')->name('review');
+            Route::get('/{storefront}/preview',    [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'preview'])->whereNumber('storefront')->name('preview');
             Route::post('/{storefront}/approve',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'approve'])->name('approve');
             Route::post('/{storefront}/reject',    [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reject'])->name('reject');
             Route::post('/{storefront}/suspend',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'suspend'])->name('suspend');
             Route::post('/{storefront}/reinstate', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reinstate'])->name('reinstate');
+            Route::post('/items/{type}/{id}/clear', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'clearItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.clear');
+            Route::post('/items/{type}/{id}/hide',  [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'hideItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.hide');
         });
 
         Route::post('/bulk-reminder',        [SuperAdminController::class, 'sendBulkReminder'])->name('bulk-reminder');

@@ -8,6 +8,7 @@ use App\Services\DirectoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 /** Owner side of the Shop Directory: opt in/out and edit the listing. */
 class DirectoryListingController extends Controller
@@ -33,6 +34,8 @@ class DirectoryListingController extends Controller
             'directory_show_whatsapp' => 'boolean',
             'directory_show_phone'    => 'boolean',
             'directory_show_address'  => 'boolean',
+            'directory_show_items'    => 'boolean',
+            'directory_show_orders'   => 'boolean',
             'accept_terms'            => 'boolean',
         ]);
 
@@ -52,12 +55,23 @@ class DirectoryListingController extends Controller
             'directory_show_address'  => $request->boolean('directory_show_address'),
         ];
 
+        if ($request->has('directory_show_items')) {
+            $fields['directory_show_items'] = $request->boolean('directory_show_items');
+            // The owner has now seen and chosen this, so no notice period is needed.
+            $fields['directory_items_from'] = $fields['directory_show_items'] ? now() : null;
+        }
+
+        if ($request->has('directory_show_orders')) {
+            $fields['directory_show_orders'] = $request->boolean('directory_show_orders');
+        }
+
         $changedMaterial = collect(self::MATERIAL)
             ->contains(fn ($f) => (string) $storefront->{$f} !== (string) $fields[$f]);
 
         if (! $optIn) {
             $storefront->fill($fields + [
                 'directory_opt_in' => false,
+                'directory_listed_since' => null, // "Listed since" must not count time spent off the directory
                 // A suspended shop stays suspended so opting out and in again is not a way round it.
                 'directory_status' => $storefront->directory_status === Storefront::DIR_SUSPENDED
                     ? Storefront::DIR_SUSPENDED : Storefront::DIR_NONE,
@@ -111,6 +125,37 @@ class DirectoryListingController extends Controller
         $this->audit($storefront, $before, 'directory_listing_updated');
 
         return back()->with('success', $note ?? 'Directory listing updated.');
+    }
+
+    /** The listing card as shoppers would see it with what is typed in the form. Saves nothing. */
+    public function preview(Request $request, DirectoryService $directory): View
+    {
+        $user = $request->user();
+        abort_unless($user->isAccountant(), 403);
+
+        $storefront = $user->tenant->storefront ?? new Storefront(['tenant_id' => $user->tenant_id]);
+
+        // Half-typed or odd input is ignored or cut, never an error: this only feeds a picture.
+        foreach (['directory_name' => 120, 'directory_tagline' => 160, 'directory_city' => 80] as $field => $max) {
+            if (is_string($request->query($field))) {
+                $storefront->{$field} = $this->clean(mb_substr($request->query($field), 0, $max));
+            }
+        }
+        foreach (['directory_category' => array_keys(config('directory.categories')), 'directory_state' => config('nigeria_states')] as $field => $allowed) {
+            if (in_array($request->query($field), $allowed, true)) {
+                $storefront->{$field} = $request->query($field);
+            }
+        }
+        foreach (['whatsapp', 'phone', 'address', 'items', 'orders'] as $part) {
+            if ($request->has("directory_show_{$part}")) {
+                $storefront->{"directory_show_{$part}"} = $request->boolean("directory_show_{$part}");
+            }
+        }
+        $storefront->directory_name  ??= $user->tenant->name;
+        $storefront->directory_city  ??= $user->tenant->city;
+        $storefront->directory_state ??= $user->tenant->state;
+
+        return view('directory.preview', ['c' => $directory->preview($storefront, $user->tenant)['card'], 's' => null]);
     }
 
     private function clean(?string $value): ?string

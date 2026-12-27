@@ -15,8 +15,8 @@
         <a href="{{ route('directory.index') }}" class="mk-link">Back to the directory</a>
 
         <div class="mt-6">
-            <h1 class="!text-4xl">Report this listing</h1>
-            <p class="mt-4">You are reporting <strong>{{ $card['name'] }}</strong> ({{ $card['city'] }}, {{ $card['state'] }}). Reports are anonymous to the shop. If several people report a listing it is hidden until our team reviews it.</p>
+            <h1 class="!text-4xl">{{ $item ? 'Report this item' : 'Report this listing' }}</h1>
+            <p class="mt-4">You are reporting @if($item)<strong>{{ $item['name'] }}</strong> from @endif<strong>{{ $card['name'] }}</strong> ({{ $card['city'] }}, {{ $card['state'] }}). Reports are anonymous to the shop. If several people report {{ $item ? 'an item' : 'a listing' }} it is hidden until our team reviews it.</p>
 
             @if(session('error'))
             <div class="mt-4 rounded-lg bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
@@ -24,6 +24,7 @@
 
             <form method="POST" action="{{ route('directory.report.store', $id) }}" class="mt-5 space-y-4">
                 @csrf
+                @if($item)<input type="hidden" name="item" value="{{ $item['type'] }}:{{ $item['id'] }}">@endif
                 <div class="hidden" aria-hidden="true">
                     <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
                 </div>

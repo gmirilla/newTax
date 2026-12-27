@@ -3,83 +3,159 @@
 namespace App\Http\Controllers;
 
 use App\Services\DirectoryService;
+use App\Support\DirectoryFilters;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /** Public Shop Directory. Only whitelisted card arrays reach the view. */
 class DirectoryController extends Controller
 {
-    public function index(Request $request, DirectoryService $directory): View
+    public function __construct(private readonly DirectoryService $directory) {}
+
+    public function index(Request $request): View
     {
         $data = $request->validate([
             'q'        => 'nullable|string|max:80',
             'state'    => 'nullable|string|max:40',
             'category' => 'nullable|string|max:40',
-            'sort'     => 'nullable|in:newest,name',
+            'delivers' => 'nullable|string|max:40',
+            'type'     => 'nullable|in:product,service',
+            'pickup'   => 'nullable|boolean',
+            'view'     => 'nullable|in:shops,items',
+            'sort'     => 'nullable|in:best,newest,name,price',
             'page'     => 'nullable|integer|min:1',
         ]);
 
-        $listings = $directory->search($data['q'] ?? null, $data['state'] ?? null, $data['category'] ?? null, $data['sort'] ?? 'newest');
-        $cards    = $listings->getCollection()->map(fn ($s) => $directory->card($s));
+        // Only the plain first page is worth indexing; search results are endless variations.
+        $plain = collect($data)->except('page')->filter(fn ($v) => filled($v))->isEmpty() && (int) ($data['page'] ?? 1) === 1;
 
-        // Only the unfiltered first page is worth indexing; search results are endless variations.
-        $filtered = filled($data['q'] ?? null) || filled($data['state'] ?? null) || filled($data['category'] ?? null)
-            || ($data['sort'] ?? 'newest') !== 'newest' || (int) ($data['page'] ?? 1) > 1;
-
-        return view('directory.index', [
-            'listings' => $listings,
-            'cards'    => $cards,
-            'filters'  => ['q' => $data['q'] ?? '', 'state' => $data['state'] ?? '', 'category' => $data['category'] ?? '', 'sort' => $data['sort'] ?? 'newest'],
-            'filtered' => $filtered,
-            'landing'  => null,
-            'stateCounts'    => $directory->counts('state'),
-            'categoryCounts' => $directory->counts('category'),
-        ]);
+        return $this->page($data, ! $plain, null);
     }
 
     /** /directory/state/{slug}: a crawlable page per state. */
-    public function state(Request $request, string $slug, DirectoryService $directory): View
+    public function state(Request $request, string $slug): View
     {
-        $state = $directory->stateFromSlug($slug);
+        $state = $this->directory->stateFromSlug($slug);
         abort_if($state === null, 404);
 
-        return $this->landing($request, $directory, 'state', $state,
+        return $this->landing($request, ['state' => $state],
             "Online shops and services in {$state}",
             "Browse Nigerian online shops and service providers in {$state}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
             "Shops and service providers in {$state} that chose to be listed on AccountTaxNG.");
     }
 
     /** /directory/category/{key}: a crawlable page per category. */
-    public function category(Request $request, string $key, DirectoryService $directory): View
+    public function category(Request $request, string $key): View
     {
         $label = config('directory.categories')[$key] ?? null;
         abort_if($label === null, 404);
 
-        return $this->landing($request, $directory, 'category', $key,
+        return $this->landing($request, ['category' => $key],
             "{$label} shops in Nigeria",
             "Find Nigerian online shops and service providers in {$label}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
             "{$label} shops and service providers across Nigeria that chose to be listed on AccountTaxNG.");
     }
 
-    private function landing(Request $request, DirectoryService $directory, string $by, string $value, string $h1, string $description, string $intro): View
+    /** /directory/state/{slug}/{key}: one category in one state, "Food shops in Lagos". */
+    public function place(Request $request, string $slug, string $key): View
     {
-        $request->validate(['page' => 'nullable|integer|min:1']);
+        $state = $this->directory->stateFromSlug($slug);
+        $label = config('directory.categories')[$key] ?? null;
+        abort_if($state === null || $label === null, 404);
 
-        $listings = $directory->search(null, $by === 'state' ? $value : null, $by === 'category' ? $value : null, 'newest');
-        $cards    = $listings->getCollection()->map(fn ($s) => $directory->card($s));
+        return $this->landing($request, ['state' => $state, 'category' => $key],
+            "{$label} shops in {$state}",
+            "Find {$label} shops and service providers in {$state}, listed on AccountTaxNG. Each listing is reviewed before it appears.",
+            "{$label} shops and service providers in {$state} that chose to be listed on AccountTaxNG.");
+    }
+
+    /** One shop at a glance. Opens as a panel over the results, or as its own page without JavaScript. */
+    public function show(Request $request, int $storefront): View
+    {
+        $shop = $this->directory->find($storefront);
+        abort_if($shop === null, 404);
+
+        return view($request->boolean('panel') ? 'directory._look' : 'directory.show', ['s' => $this->directory->look($shop)]);
+    }
+
+    /** Shops saved on the visitor's device. The list lives in their browser; we only look the ids up. */
+    public function saved(Request $request): View
+    {
+        $ids = $request->validate(['ids' => ['nullable', 'string', 'max:700', 'regex:/^\d{1,10}(,\d{1,10})*$/']])['ids'] ?? '';
+        $ids = array_slice(array_values(array_unique(array_map('intval', array_filter(explode(',', $ids))))), 0, (int) config('directory.saved_max'));
+
+        if (! $request->boolean('panel')) {
+            return view('directory.saved');
+        }
+        $cards = $this->directory->saved($ids);
+
+        return view('directory._saved', ['cards' => $cards, 'gone' => count($ids) - $cards->count()]);
+    }
+
+    private function landing(Request $request, array $where, string $h1, string $description, string $intro): View
+    {
+        $page = $request->validate(['page' => 'nullable|integer|min:1']);
+
+        return $this->page($where + $page, null, compact('where', 'h1', 'description', 'intro'));
+    }
+
+    /** @param bool|null $noindex null = decide from how many shops a landing page has */
+    private function page(array $data, ?bool $noindex, ?array $landing): View
+    {
+        $filters  = $this->directory->clean($data);
+        $view     = $data['view'] ?? 'shops';
+        $sort     = $data['sort'] ?? 'best';
+        $showing  = new DirectoryFilters($filters, $view, $sort);
+
+        // Both totals are on the page, so shoppers can see the other view has something in it.
+        $shops = $view === 'shops' ? $this->directory->search($filters, $sort) : null;
+        $items = $this->directory->searchItems($filters, $sort);
+        $listings = $shops ?? $items;
+        $total    = ['shops' => $shops?->total() ?? $this->directory->countShops($filters), 'items' => $items->total()];
 
         // Thin pages stay reachable (so links work) but are kept out of search results.
-        $thin     = $listings->total() < (int) config('directory.landing_min_listings');
-        $filtered = $thin || $listings->currentPage() > 1;
+        $noindex ??= $listings->total() < (int) config('directory.landing_min_listings') || $listings->currentPage() > 1;
+
+        $liveShops = $this->directory->liveCount();
+        $mixed     = $view === 'shops' && ! $landing && ! $showing->any() && $listings->currentPage() === 1
+            && $total['items'] > 0 && $liveShops < (int) config('directory.mixed_below');
 
         return view('directory.index', [
-            'listings' => $listings,
-            'cards'    => $cards,
-            'filters'  => ['q' => '', 'state' => $by === 'state' ? $value : '', 'category' => $by === 'category' ? $value : '', 'sort' => 'newest'],
-            'filtered' => $filtered,
-            'landing'  => ['by' => $by, 'value' => $value, 'h1' => $h1, 'description' => $description, 'intro' => $intro],
-            'stateCounts'    => $directory->counts('state'),
-            'categoryCounts' => $directory->counts('category'),
+            'listings'  => $listings,
+            'cards'     => $shops ? $this->directory->cards($shops->getCollection(), $filters['q'], $filters['delivers']) : collect(),
+            'itemCards' => $view === 'items' ? $this->directory->itemCards($items->getCollection())
+                : ($mixed ? $this->directory->itemCards($items->getCollection()->take(8)) : collect()),
+            'total'     => $total,
+            'view'      => $view,
+            'sort'      => $sort,
+            'filters'   => $filters,
+            'showing'   => $showing,
+            'suggestions' => $listings->total() === 0 ? $this->suggestions($showing) : [],
+            'filtered'  => $noindex,
+            'landing'   => $landing,
+            'liveShops' => $liveShops,
+            // A landing page counts within itself: categories in this state, states with this category.
+            'stateCounts'    => $this->directory->counts('state', ['category' => $landing['where']['category'] ?? null]),
+            'categoryCounts' => $this->directory->counts('category', ['state' => $landing['where']['state'] ?? null]),
         ]);
+    }
+
+    /** For an empty result: which single filter, if dropped, would find something. */
+    private function suggestions(DirectoryFilters $showing): array
+    {
+        $chips = $showing->chips();
+        if (count($chips) < 2) {
+            return []; // Dropping the only choice is just "see every shop", which the page offers anyway.
+        }
+
+        $out = [];
+        foreach ($chips as $chip) {
+            $n = $this->directory->countShops($chip['without']);
+            if ($n > 0) {
+                $out[] = ['label' => $chip['label'], 'url' => $chip['url'], 'count' => $n];
+            }
+        }
+
+        return $out;
     }
 }

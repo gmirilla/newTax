@@ -11,7 +11,7 @@ class DirectoryReport extends Model
     public const DISMISSED = 'dismissed';
     public const ACTIONED = 'actioned';
 
-    protected $fillable = ['storefront_id', 'reason', 'details', 'reporter_hash', 'status'];
+    protected $fillable = ['storefront_id', 'reason', 'details', 'reporter_hash', 'status', 'item_type', 'item_id'];
 
     public function storefront(): BelongsTo
     {

@@ -166,3 +166,20 @@ Per-listing views and click counts shown to the owner; featured listings as a pa
 New: migration, `config/directory.php`, `DirectoryListing` service (eligibility and card building), `DirectoryController` (public), `StorefrontDirectoryController` (owner settings), `Superadmin\DirectoryModerationController`, `DirectoryReport` model, views (`directory/index`, landing, owner settings partial, superadmin queue), mail classes for approved, rejected and suspended, and tests.
 
 Changed: `Storefront` model, Storefront settings view, `NoIndexPrivatePages`, `SeoController`, marketing nav and footer, `routes/web.php`, superadmin nav, `GAPS.md` (remove the item once built).
+
+## Products and services in the directory (Phase 1 of the UX plan, 27 December 2026)
+
+- Shoppers search real products and services. `DirectoryCatalogue::items()` is the single place that decides whether an item may appear.
+- Owners control it with "Show my products and services". Shops listed before this change have `directory_items_from = null`, so nothing appears until `php artisan directory:announce-items --send` has emailed them and the notice period (`items_notice_days`) has passed.
+- Items matching `watch_terms` in `config/directory.php` are held for a moderator under Superadmin > Shop Directory > Items to check. After changing the list run `php artisan directory:screen-items`.
+- Several people reporting one item hides that item only, not the shop.
+- Photos get a small WebP copy on upload. Run `php artisan storefront:make-thumbnails` once for older photos.
+
+## Trust and reach (Phase 2 of the UX plan, 27 December 2026)
+
+- **Quick look:** `/directory/{id}` is a normal page (not indexed) that opens as a panel when JavaScript is on (`?panel=1` returns just the panel).
+- **"Listed since"** uses `directory_listed_since`, set at the first approval and cleared when the owner leaves the directory. `directory_approved_at` moves with every re-approval, so do not use it for this or for the Newest sort.
+- **"20+ orders completed"** is off until the owner ticks it. It counts accepted online orders whose sale is confirmed, one per customer per day, rounded down to `order_steps`.
+- **State + category pages:** `/directory/state/{state}/{category}`. Indexed and in the sitemap from `landing_min_listings` shops.
+- **Saved shops** live in the visitor's browser (`dir-saved` in localStorage). The server only looks up the ids it is sent.
+- **Previews:** `DirectoryService::preview()` renders a shop that may not be public. Only the owner's settings page and Superadmin > Shop Directory > Review in full may call it.

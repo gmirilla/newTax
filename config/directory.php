@@ -40,14 +40,42 @@ return [
     'min_description' => 40,
 
     'per_page' => 12,
+    'items_per_page' => 24,
+
+    // Items shown in a shop's quick look.
+    'look_items' => 8,
+
+    // "20+ orders completed" appears from the first step, if the owner allows it.
+    'order_steps' => [20, 50, 100, 250, 500, 1000, 5000],
+
+    // Most shops one device can keep in its saved list (they are looked up together).
+    'saved_max' => 60,
+
+    // Below this many live shops the front page also shows a few items, so it does not look empty.
+    'mixed_below' => 20,
+
+    // Days between telling existing owners and showing their items.
+    'items_notice_days' => 7,
+
+    // Items containing any of these stay out of the directory until a moderator allows them.
+    // Prefer specific phrases: "gun" alone would hold back glue guns and spray guns.
+    // After changing the list run: php artisan directory:screen-items
+    'watch_terms' => [
+        'pistol', 'rifle', 'shotgun', 'revolver', 'firearm', 'handgun', 'ammunition', 'ammo', 'live bullet', 'explosive', 'grenade', 'pepper spray', 'taser', 'stun gun',
+        'tramadol', 'tramol', 'codeine', 'rohypnol', 'cocaine', 'heroin', 'cannabis', 'marijuana', 'indian hemp', 'methamphetamine', 'mkpuru mmiri', 'colorado weed', 'lsd', 'ecstasy pill',
+        'misoprostol', 'abortion pill', 'abortion drug',
+        'fake certificate', 'fake passport', 'fake id', 'fake currency', 'counterfeit', 'cloned card', 'cvv', 'bank logs', 'hacked account', 'hacking service',
+        'escort service', 'escort girl', 'porn', 'pornography', 'sex worker', 'hookup service',
+        'ivory', 'pangolin', 'human skull', 'human kidney', 'money ritual', 'double your money', 'ponzi', 'guaranteed returns',
+    ],
 
     // The footer link appears once this many listings are live (an empty directory looks dead).
     'nav_min_listings' => 10,
 
-    // This many different people reporting the same live listing suspends it until a moderator looks.
     // State and category pages are only indexed (and put in the sitemap) from this many listings.
     'landing_min_listings' => 3,
 
+    // This many different people reporting the same live listing suspends it until a moderator looks.
     'report_suspend_threshold' => 3,
 
     'report_reasons' => [

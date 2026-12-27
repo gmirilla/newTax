@@ -5,11 +5,19 @@ namespace App\Observers;
 use App\Jobs\SendLowStockNotification;
 use App\Models\InventoryAlert;
 use App\Models\InventoryItem;
+use App\Models\StorefrontProduct;
 
 class InventoryItemObserver
 {
     public function updated(InventoryItem $item): void
     {
+        // A renamed item is what shoppers see in the directory, so check the new wording.
+        if ($item->wasChanged(['name', 'description'])) {
+            $product = StorefrontProduct::withoutGlobalScope('tenant')->where('inventory_item_id', $item->id)->first();
+            $product?->screenForDirectory();
+            $product?->save();
+        }
+
         if (! $item->wasChanged('current_stock')) {
             return;
         }

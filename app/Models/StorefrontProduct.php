@@ -2,13 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ScreenedForDirectory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StorefrontProduct extends Model
 {
+    use ScreenedForDirectory;
+
     public const MAX_IMAGES = 4;
+
+    public const DIR_HELD    = 'held';
+    public const DIR_HIDDEN  = 'hidden';
+    public const DIR_CLEARED = 'cleared';
 
     protected $fillable = [
         'tenant_id', 'inventory_item_id', 'storefront_category_id',
@@ -22,11 +29,25 @@ class StorefrontProduct extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $m) {
+            if (! $m->exists || $m->isDirty(['web_description'])) {
+                $m->screenForDirectory();
+            }
+        });
+
         static::addGlobalScope('tenant', function ($query) {
             if (app()->bound('currentTenant')) {
                 $query->where('storefront_products.tenant_id', app('currentTenant')->id);
             }
         });
+    }
+
+    public function directoryText(): string
+    {
+        // Read the item without scopes: moderators and commands have no current company.
+        $item = InventoryItem::withoutGlobalScopes()->find($this->inventory_item_id);
+
+        return ($item?->name ?? '') . ' ' . ($this->web_description ?: ($item?->description ?? ''));
     }
 
     public function tenant(): BelongsTo
