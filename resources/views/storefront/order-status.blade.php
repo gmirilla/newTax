@@ -40,6 +40,43 @@
     </div>
     @endif
 
+    @if($review)
+    <section id="review" class="mt-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-gray-900">Your review</h2>
+        <p class="mt-1 text-sm text-gray-600">{{ $review->rating }} out of 5 from {{ $review->author }}</p>
+        <p class="mt-1 text-sm text-gray-600">{{ ['pending' => 'Waiting for our team to check it.', 'published' => 'Published in the AccountTaxNG Shop Directory.', 'hidden' => 'Not published: ' . $review->hidden_reason][$review->status] }}</p>
+        @if($review->body)<p class="mt-3 text-sm text-gray-900 whitespace-pre-line break-words">{{ $review->body }}</p>@endif
+        <form method="POST" action="{{ route('storefront.order.review.delete', [$tenant->slug, $order->token]) }}" class="mt-4">
+            @csrf @method('DELETE')
+            <button class="text-sm text-red-700 underline min-h-[2.75rem]">Remove my review</button>
+        </form>
+    </section>
+    @elseif($canReview)
+    <section id="review" class="mt-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-gray-900">How was your order?</h2>
+        <p class="mt-1 text-sm text-gray-600">The AccountTaxNG Shop Directory will show your review as {{ \App\Models\DirectoryReview::publicName($order->customer_name) }}, and the shop can reply but cannot remove it.</p>
+        <form method="POST" action="{{ route('storefront.order.review', [$tenant->slug, $order->token]) }}" class="mt-4 space-y-4">
+            @csrf
+            <fieldset>
+                <legend class="text-sm font-medium text-gray-900">Your rating</legend>
+                <div class="mt-1">
+                    @foreach([5 => 'Excellent', 4 => 'Good', 3 => 'Okay', 2 => 'Poor', 1 => 'Very bad'] as $n => $label)
+                    <label class="flex items-center gap-3 min-h-[2.75rem] text-gray-900"><input type="radio" name="rating" value="{{ $n }}" required @checked((int) old('rating') === $n) class="h-5 w-5"> {{ $n }}, {{ $label }}</label>
+                    @endforeach
+                </div>
+                @error('rating')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+            </fieldset>
+            <div>
+                <label for="body" class="text-sm font-medium text-gray-900">What should other shoppers know? (optional)</label>
+                <textarea id="body" name="body" rows="4" maxlength="1000" class="mt-1 w-full rounded-lg border border-gray-400 p-3">{{ old('body') }}</textarea>
+                <p class="text-sm text-gray-600">Leave out phone numbers, addresses and other private details.</p>
+                @error('body')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+            </div>
+            <button class="px-5 min-h-[3rem] rounded-lg font-semibold" style="background-color: {{ $tenant->accentColor() }}; color: {{ $tenant->accentTextColor() }}">Send review</button>
+        </form>
+    </section>
+    @endif
+
     <p class="text-center text-sm text-gray-400 mt-6">
         Questions about this order? Contact {{ $tenant->name }} directly.
     </p>

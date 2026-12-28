@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\DirectoryFeature;
+use App\Models\DirectoryReview;
 use App\Models\Plan;
 use App\Models\Storefront;
 use App\Models\SalesOrder;
@@ -24,7 +26,7 @@ use Illuminate\Support\Str;
  */
 class DirectoryService
 {
-    public function __construct(private readonly DirectoryCatalogue $catalogue) {}
+    public function __construct(private readonly DirectoryCatalogue $catalogue, private readonly DirectoryReviews $reviews) {}
 
     /** Published products + services a shop currently offers. */
     public function publishedItemCount(Tenant $tenant): int
@@ -183,7 +185,7 @@ class DirectoryService
         return $query;
     }
 
-    /** Sort: best (name matches first, then a daily shuffle so every shop gets a turn), newest, name. */
+    /** Sort: best (closest match, then fuller and more active listings, taking turns daily), newest, name. */
     public function search(array $filters, string $sort = 'best'): LengthAwarePaginator
     {
         $query = $this->searchQuery($filters);
@@ -195,12 +197,32 @@ class DirectoryService
             $query->orderByRaw('coalesce(storefronts.directory_listed_since, storefronts.directory_approved_at) desc');
         } else {
             if ($q = trim((string) ($filters['q'] ?? ''))) {
-                $query->orderByRaw('case when storefronts.directory_name ' . db_like() . ' ? then 0 else 1 end', [SearchTerms::pattern($q)]);
+                // The shop's own name, then what it says it does or sells, then looser matches.
+                $like    = db_like();
+                $pattern = SearchTerms::pattern($q);
+                $selling = $this->catalogue->tenantsSelling($pattern);
+                $query->orderByRaw("case when storefronts.directory_name $like ? then 0"
+                    . " when storefronts.directory_tagline $like ? or storefronts.directory_keywords $like ? or storefronts.tenant_id in ({$selling->toSql()}) then 1 else 2 end",
+                    [$pattern, $pattern, $pattern, ...$selling->getBindings()]);
             }
-            $query->orderByRaw($this->catalogue->rotation('storefronts.id'), [now()->toDateString()]);
+            $query->orderByDesc('storefronts.directory_rank')->orderByRaw($this->catalogue->rotation('storefronts.id'), [now()->toDateString()]);
         }
 
         return $query->orderByDesc('storefronts.id')->paginate((int) config('directory.per_page'))->withQueryString();
+    }
+
+    /**
+     * Sponsored shops for the first page of results. They must match the shopper's choices like any
+     * other shop, and take turns hourly when there are more of them than places.
+     *
+     * @return Collection<int,Storefront>
+     */
+    public function sponsored(array $filters): Collection
+    {
+        return $this->searchQuery($filters)
+            ->whereIn('storefronts.id', DirectoryFeature::running()->select('storefront_id'))
+            ->orderByRaw($this->catalogue->rotation('storefronts.id'), [now()->format('ymdH')])
+            ->limit((int) config('directory.feature.per_page'))->get();
     }
 
     public function countShops(array $filters): int
@@ -303,7 +325,9 @@ class DirectoryService
         $photos   = $this->catalogue->photos($previews->flatten(1));
         $orders   = $this->orderCounts($shops->where('directory_show_orders', true)->pluck('tenant_id')->all());
 
-        return $shops->map(function (Storefront $s) use ($previews, $prices, $photos, $orders, $delivers) {
+        $ratings  = $this->reviews->labels($shops);
+
+        return $shops->map(function (Storefront $s) use ($previews, $prices, $photos, $orders, $ratings, $delivers) {
             $rows  = $previews->get($s->tenant_id, collect());
             $items = $rows->map(fn ($i) => $this->item($i, $s, $photos));
 
@@ -313,8 +337,15 @@ class DirectoryService
                 'from_price' => isset($prices[$s->tenant_id]) ? $this->naira($prices[$s->tenant_id]) : null,
                 'delivery'   => $this->deliveryText($s, $delivers),
                 'orders'     => OrderBadge::label((int) ($orders[$s->tenant_id] ?? 0)),
+                'rating'     => $ratings[$s->id] ?? null,
             ] + $this->card($s);
         })->values();
+    }
+
+    /** @return list<int> listing ids of these companies */
+    public function storefrontIds(array $tenantIds): array
+    {
+        return Storefront::withoutGlobalScope('tenant')->whereIn('tenant_id', $tenantIds)->pluck('id')->all();
     }
 
     /** A shop the public may see right now, or null. */
@@ -354,6 +385,9 @@ class DirectoryService
             'pickup'      => (bool) $s->pickup_enabled,
             'since'       => ($s->directory_listed_since ?? $s->directory_approved_at)?->format('F Y'),
             'orders'      => OrderBadge::label($orders),
+            'rating'      => $this->reviews->labels(collect([$s]))->first(),
+            'reviews'     => $s->directory_show_reviews ? $this->publishedReviews($s)->limit(2)->get()->map(fn ($r) => DirectoryReviews::card($r, $s->directory_name))->all() : [],
+            'review_count' => $s->directory_show_reviews ? $this->publishedReviews($s)->count() : 0,
             'share'       => 'https://wa.me/?text=' . rawurlencode("{$card['name']} on AccountTaxNG: {$card['url']}"),
         ] + $card;
     }
@@ -373,9 +407,19 @@ class DirectoryService
             'tenant_logo'   => $tenant->logo,
             'tenant_colour' => $tenant->invoice_accent_color,
         ]);
-        $as = new self($this->catalogue->previewing($tenant->id, (bool) ($s->directory_show_items ?? true)));
+        $as = new self($this->catalogue->previewing($tenant->id, (bool) ($s->directory_show_items ?? true)), $this->reviews);
 
         return ['card' => $as->cards(collect([$s]))->first(), 'look' => $as->look($s)];
+    }
+
+    public function publishedReviews(Storefront $s): Builder
+    {
+        return DirectoryReview::where('storefront_id', $s->id)->where('status', DirectoryReview::PUBLISHED)->latest('published_at')->latest('id');
+    }
+
+    public function completedOrders(int $tenantId): int
+    {
+        return (int) ($this->orderCounts([$tenantId])[$tenantId] ?? 0);
     }
 
     /** @return list<array{text:string,to:?string}> */

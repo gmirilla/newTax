@@ -160,6 +160,7 @@
         </div>
         @else
         <div class="dir-shops">
+            @foreach($sponsored as $c) @include('directory._shop', ['paid' => true]) @endforeach
             @foreach($cards as $c) @include('directory._shop') @endforeach
         </div>
         @endif
@@ -187,7 +188,7 @@
         </nav>
         @endif
 
-        <p class="mt-12 max-w-3xl">Shop owners write their own listings and set their own prices. AccountTaxNG does not sell, deliver or guarantee their goods or services. Run your own shop? <a href="{{ route('marketing.sell-online') }}" class="mk-link">See how to get listed</a>.</p>
+        <p class="mt-12 max-w-3xl">Shop owners write their own listings and set their own prices. AccountTaxNG does not sell, deliver or guarantee their goods or services. Shops marked Sponsored paid to appear first. Run your own shop? <a href="{{ route('marketing.sell-online') }}" class="mk-link">See how to get listed</a>.</p>
     </div>
 </section>
 </div>

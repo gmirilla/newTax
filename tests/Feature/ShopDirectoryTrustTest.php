@@ -79,7 +79,7 @@ class ShopDirectoryTrustTest extends TestCase
 
         $this->get(route('directory.show', $s->id))->assertOk()->assertHeader('X-Robots-Tag')
             ->assertSee('<html', false)->assertSee('We cut, braid and style')->assertSee('Haircut')->assertSee('₦3,000')->assertSee('Contact for price')
-            ->assertSee('Delivers to Lagos and Ogun')->assertSee('Reviewed by our team')->assertSee('Listed since March 2026')
+            ->assertSee('Delivers to Lagos and Ogun')->assertSee('Listing checked by our team')->assertSee('Listed since March 2026')
             ->assertSee('https://wa.me/?text=', false)->assertSee(route('storefront.index', $t->slug));
         $this->get(route('directory.show', ['storefront' => $s->id, 'panel' => 1]))->assertOk()->assertDontSee('<html', false)->assertSee('Haircut');
     }

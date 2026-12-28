@@ -38,6 +38,16 @@ Schedule::command('referrals:release-stale-credit')
     ->withoutOverlapping()
     ->description('Refund referral credit reserved at checkout but never paid for');
 
+Schedule::command('directory:refresh-ranking')
+    ->dailyAt('00:40')
+    ->withoutOverlapping()
+    ->description('Regroup Shop Directory listings by completeness and activity');
+
+Schedule::command('directory:ask-for-reviews')
+    ->dailyAt('10:00')
+    ->withoutOverlapping()
+    ->description('Ask customers of completed orders for a review, for shops that switched reviews on');
+
 Schedule::command('maintenance:generate-pm-work-orders')
     ->dailyAt('06:00')
     ->withoutOverlapping()

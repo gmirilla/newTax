@@ -219,7 +219,12 @@ class StorefrontController extends Controller
             ->with('items')
             ->firstOrFail();
 
-        return view('storefront.order-status', ['tenant' => $tenant, 'order' => $order]);
+        return view('storefront.order-status', [
+            'tenant'  => $tenant,
+            'order'   => $order,
+            'review'  => \App\Models\DirectoryReview::where('storefront_order_id', $order->id)->first(),
+            'canReview' => app(\App\Services\DirectoryReviews::class)->blocked($order, $tenant) === null,
+        ]);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

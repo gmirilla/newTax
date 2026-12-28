@@ -14,9 +14,72 @@
            class="px-4 py-1.5 rounded-full text-sm font-medium {{ $tab === 'items' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600' }}">
             Items to check ({{ $itemQueue->where('hold', '!=', 'hidden')->count() }})
         </a>
+        @foreach(['auto' => "Edits to check ({$autoCount})", 'reviews' => "Reviews ({$reviewCount})", 'sponsored' => 'Sponsored'] as $key => $label)
+        <a href="{{ route('superadmin.directory.index', ['tab' => $key]) }}"
+           class="px-4 py-1.5 rounded-full text-sm font-medium {{ $tab === $key ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-600' }}">{{ $label }}</a>
+        @endforeach
     </div>
 
-    @if($tab === 'items')
+    @if($errors->any())
+    <div class="rounded-lg bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-700" role="alert">{{ $errors->first() }}</div>
+    @endif
+
+    @if($tab === 'reviews')
+    <p class="text-sm text-gray-600">Publish honest reviews even when they are bad. Hide only abuse, private details, adverts, or something that is not about the order.</p>
+    <div class="space-y-4">
+        @forelse($reviews as $r)
+        <div class="bg-white rounded-lg border border-gray-200 p-5 flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0 flex-1 basis-72">
+                <p class="text-sm text-gray-900"><strong>{{ $r->rating }} out of 5</strong> for <a href="{{ route('superadmin.directory.review', $r->storefront_id) }}" class="text-indigo-600 underline">{{ $r->storefront?->directory_name ?? 'a shop' }}</a>, by {{ $r->author }}, {{ $r->created_at->format('j M Y') }}</p>
+                @if($r->body)<p class="text-sm text-gray-700 mt-2 max-w-2xl whitespace-pre-line break-words">{{ $r->body }}</p>@endif
+                @if($r->reply)<p class="text-sm text-gray-600 mt-2 max-w-2xl whitespace-pre-line break-words">Shop's reply: {{ $r->reply }}</p>@endif
+                <p class="text-sm mt-2 {{ $r->status === 'hidden' ? 'text-red-600' : 'text-gray-500' }}">{{ ucfirst($r->status) }}@if($r->hidden_reason): {{ $r->hidden_reason }}@endif</p>
+            </div>
+            <div class="w-full sm:w-64 space-y-2">
+                @if($r->status !== 'published')
+                <form method="POST" action="{{ route('superadmin.directory.reviews.publish', $r->id) }}">@csrf
+                    <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Publish</button>
+                </form>
+                @endif
+                @if($r->status !== 'hidden')
+                <form method="POST" action="{{ route('superadmin.directory.reviews.hide', $r->id) }}" class="space-y-1">@csrf
+                    <input type="text" name="note" required maxlength="255" placeholder="Reason (the customer sees this)" aria-label="Reason for hiding" class="w-full rounded-lg border border-gray-300 p-2 text-sm">
+                    <button class="w-full px-3 py-1.5 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700">Hide</button>
+                </form>
+                @endif
+                @if($r->reply)
+                <form method="POST" action="{{ route('superadmin.directory.reviews.reply', $r->id) }}">@csrf @method('DELETE')
+                    <button class="text-sm text-red-700 underline">Remove the shop's reply</button>
+                </form>
+                @endif
+            </div>
+        </div>
+        @empty
+        <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-sm text-gray-500">No reviews yet.</div>
+        @endforelse
+    </div>
+    {{ $reviews->links() }}
+    @elseif($tab === 'sponsored')
+    <p class="text-sm text-gray-600">{{ config('directory.feature.price') > 0 ? 'On sale at ₦' . number_format(config('directory.feature.price')) . ' for ' . config('directory.feature.days') . ' days.' : 'Not on sale. Set DIRECTORY_FEATURE_PRICE to start selling. You can still give a place from a shop\'s review page.' }} These payments are not part of Transactions.</p>
+    <div class="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead><tr class="text-left text-gray-500 border-b border-gray-200"><th class="p-3 font-medium">Shop</th><th class="p-3 font-medium">From</th><th class="p-3 font-medium">Until</th><th class="p-3 font-medium">Paid</th><th class="p-3 font-medium">Reference</th></tr></thead>
+            <tbody>
+                @forelse($features as $f)
+                <tr class="border-b border-gray-100">
+                    <td class="p-3"><a href="{{ route('superadmin.directory.review', $f->storefront_id) }}" class="text-indigo-600 underline">{{ $f->storefront?->directory_name ?? 'A shop' }}</a></td>
+                    <td class="p-3">{{ $f->starts_at?->format('j M Y') }}</td><td class="p-3">{{ $f->ends_at?->format('j M Y') }}</td>
+                    <td class="p-3">{{ ['granted' => 'Given free', 'mismatch' => 'Wrong amount paid'][$f->status] ?? '₦' . number_format((float) $f->amount, 2) }}</td>
+                    <td class="p-3">{{ $f->reference }}</td>
+                </tr>
+                @empty
+                <tr><td colspan="5" class="p-8 text-center text-gray-500">No sponsored places yet.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    {{ $features->links() }}
+    @elseif($tab === 'items')
     <div class="space-y-4">
         @forelse($itemQueue as $i)
         <div class="bg-white rounded-lg border border-gray-200 p-5 flex flex-wrap items-start justify-between gap-3">
@@ -83,12 +146,17 @@
                     @if($l->tenant)
                     <a href="{{ route('superadmin.directory.review', $l->id) }}" class="w-full px-3 py-1.5 border border-gray-300 text-gray-800 text-sm text-center rounded-lg hover:bg-gray-50">Review in full</a>
                     @endif
+                    @if($tab === 'auto')
+                    <form method="POST" action="{{ route('superadmin.directory.checked', $l->id) }}">@csrf
+                        <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Looks fine</button>
+                    </form>
+                    @endif
                     @if($tab === 'pending')
                     <form method="POST" action="{{ route('superadmin.directory.approve', $l->id) }}">@csrf
                         <button class="w-full px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">Approve</button>
                     </form>
                     @endif
-                    @if(in_array($tab, ['pending', 'approved']))
+                    @if(in_array($tab, ['pending', 'approved', 'auto']))
                     <form method="POST" action="{{ route('superadmin.directory.' . ($tab === 'pending' ? 'reject' : 'suspend'), $l->id) }}" class="space-y-1">@csrf
                         <input type="text" name="note" required maxlength="1000" placeholder="Reason (sent to the owner)"
                                class="w-full rounded-lg border-gray-200 text-sm">

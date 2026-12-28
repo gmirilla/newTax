@@ -94,6 +94,8 @@ Route::get('/directory/state/{slug}', [\App\Http\Controllers\DirectoryController
 Route::get('/directory/category/{key}', [\App\Http\Controllers\DirectoryController::class, 'category'])->where('key', '[a-z0-9_-]+')->middleware('throttle:60,1')->name('directory.category');
 Route::get('/directory/state/{slug}/{key}', [\App\Http\Controllers\DirectoryController::class, 'place'])->where(['slug' => '[a-z0-9-]+', 'key' => '[a-z0-9_-]+'])->middleware('throttle:60,1')->name('directory.place');
 Route::get('/directory/saved', [\App\Http\Controllers\DirectoryController::class, 'saved'])->middleware('throttle:60,1')->name('directory.saved');
+Route::post('/directory/hit', [\App\Http\Controllers\DirectoryController::class, 'hit'])->middleware('throttle:60,1,directory-hit')->name('directory.hit');
+Route::get('/directory/{storefront}/reviews', [\App\Http\Controllers\DirectoryController::class, 'reviews'])->where('storefront', '[0-9]{1,10}')->middleware('throttle:60,1')->name('directory.reviews');
 Route::get('/directory/{storefront}', [\App\Http\Controllers\DirectoryController::class, 'show'])->where('storefront', '[0-9]{1,10}')->middleware('throttle:60,1')->name('directory.show');
 Route::get('/directory/{storefront}/report',  [\App\Http\Controllers\DirectoryReportController::class, 'create'])->whereNumber('storefront')->name('directory.report');
 Route::post('/directory/{storefront}/report', [\App\Http\Controllers\DirectoryReportController::class, 'store'])->whereNumber('storefront')->middleware('throttle:5,1')->name('directory.report.store');
@@ -146,6 +148,8 @@ Route::prefix('{tenant:slug}/shop')->name('storefront.')->middleware('storefront
     Route::post('/checkout',           [StorefrontController::class, 'placeOrder'])->name('checkout.submit')->middleware('throttle:10,1');
     Route::post('/checkout/whatsapp',  [StorefrontController::class, 'placeOrderViaWhatsapp'])->name('checkout.whatsapp')->middleware('throttle:10,1');
     Route::get('/order/{token}',       [StorefrontController::class, 'orderStatus'])->name('order.status');
+    Route::post('/order/{token}/review',   [\App\Http\Controllers\OrderReviewController::class, 'store'])->name('order.review')->middleware('throttle:10,1,order-review');
+    Route::delete('/order/{token}/review', [\App\Http\Controllers\OrderReviewController::class, 'destroy'])->name('order.review.delete')->middleware('throttle:10,1,order-review');
 });
 
 // ─── Authenticated + Tenant-scoped routes ───────────────────────────────────
@@ -581,6 +585,10 @@ Route::middleware(['auth', 'tenant', 'audit'])->group(function () {
             Route::delete('/settings/banner', [StorefrontSettingsController::class, 'deleteBanner'])->name('settings.banner.delete');
             Route::post('/directory',       [\App\Http\Controllers\DirectoryListingController::class, 'update'])->name('directory.update');
             Route::get('/directory/preview', [\App\Http\Controllers\DirectoryListingController::class, 'preview'])->name('directory.preview');
+            Route::get('/directory',         [\App\Http\Controllers\DirectoryResultsController::class, 'index'])->name('directory.results');
+            Route::put('/directory/reviews/{review}/reply', [\App\Http\Controllers\DirectoryResultsController::class, 'reply'])->whereNumber('review')->name('directory.reviews.reply');
+            Route::post('/directory/feature', [\App\Http\Controllers\DirectoryResultsController::class, 'feature'])->middleware('throttle:6,1,directory-feature')->name('directory.feature');
+            Route::get('/directory/feature/callback', [\App\Http\Controllers\DirectoryResultsController::class, 'featureCallback'])->name('directory.feature.callback');
 
             Route::get('/categories',                     [StorefrontCategoryController::class, 'index'])->name('categories.index');
             Route::post('/categories',                    [StorefrontCategoryController::class, 'store'])->name('categories.store');
@@ -731,6 +739,12 @@ Route::middleware(['auth', 'superadmin'])
             Route::post('/{storefront}/reject',    [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reject'])->name('reject');
             Route::post('/{storefront}/suspend',   [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'suspend'])->name('suspend');
             Route::post('/{storefront}/reinstate', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'reinstate'])->name('reinstate');
+            Route::post('/{storefront}/checked', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'checked'])->whereNumber('storefront')->name('checked');
+            Route::post('/{storefront}/feature', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'feature'])->whereNumber('storefront')->name('feature');
+            Route::delete('/{storefront}/feature', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'endFeature'])->whereNumber('storefront')->name('feature.end');
+            Route::post('/reviews/{review}/publish', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'publishReview'])->whereNumber('review')->name('reviews.publish');
+            Route::post('/reviews/{review}/hide', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'hideReview'])->whereNumber('review')->name('reviews.hide');
+            Route::delete('/reviews/{review}/reply', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'removeReply'])->whereNumber('review')->name('reviews.reply');
             Route::post('/items/{type}/{id}/clear', [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'clearItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.clear');
             Route::post('/items/{type}/{id}/hide',  [\App\Http\Controllers\SuperAdmin\DirectoryModerationController::class, 'hideItem'])->whereIn('type', ['product', 'service'])->whereNumber('id')->name('items.hide');
         });

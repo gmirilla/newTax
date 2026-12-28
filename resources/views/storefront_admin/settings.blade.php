@@ -172,6 +172,7 @@
                     <p class="mt-1 text-xs text-gray-400">Changes as you type. Nothing is saved until you press Save.</p>
                     @if($storefront->directoryLive())
                     <a href="{{ route('directory.show', $storefront->id) }}" target="_blank" rel="noopener" class="text-sm text-green-700 underline">See your live listing</a>
+                    <a href="{{ route('storefront.directory.results') }}" class="ml-4 text-sm text-green-700 underline">See how it is doing</a>
                     @endif
                 </div>
                 <div>
@@ -254,6 +255,7 @@
                     ['directory_show_phone',    false, 'Your company phone number'],
                     ['directory_show_address',  false, 'Pickup address (only if pickup is on)'],
                     ['directory_show_orders',   false, 'Roughly how many online orders you have completed, for example "20+ orders completed" (shown from 20)'],
+                    ['directory_show_reviews',  false, 'Customer reviews. We email customers once after a completed online order and show what they say, good or bad'],
                 ] as [$field, $default, $label])
                 <label class="flex items-center gap-2 text-sm text-gray-600">
                     <input type="hidden" name="{{ $field }}" value="0">
