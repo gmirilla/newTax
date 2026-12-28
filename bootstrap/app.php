@@ -42,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'webhooks/paystack',
             'webhooks/payments/*',
             'csp-report',
+            'directory/hit', // adds one to a daily total; changes nothing for the visitor
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

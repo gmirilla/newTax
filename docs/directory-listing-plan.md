@@ -183,3 +183,11 @@ Changed: `Storefront` model, Storefront settings view, `NoIndexPrivatePages`, `S
 - **State + category pages:** `/directory/state/{state}/{category}`. Indexed and in the sitemap from `landing_min_listings` shops.
 - **Saved shops** live in the visitor's browser (`dir-saved` in localStorage). The server only looks up the ids it is sent.
 - **Previews:** `DirectoryService::preview()` renders a shop that may not be public. Only the owner's settings page and Superadmin > Shop Directory > Review in full may call it.
+
+## Growth (Phase 3 of the UX plan, 28 December 2026)
+
+- **Owner stats** (`directory_stats`): one row per listing per day. `DirectoryStats` skips crawlers, superadmins and the owner. Clicks arrive at `POST /directory/hit`; anyone could fake them, so nothing else may depend on them.
+- **Ranking:** closest match, then `directory_rank` (0 to 2, `ListingRank`, set nightly by `directory:refresh-ranking`), then a daily rotation inside each group. Item results take one item per shop in turn.
+- **Automatic approval** (`DirectoryApproval`, `auto_approve` in the config) applies only to edits. A first listing, a new name and a new category always need a person, which keeps "Listing checked by our team" true. Such edits are listed under Edits to check.
+- **Reviews** (`directory_reviews`): one per customer per shop, only from a completed order, through the order's private page. All wait for a moderator. The shop can reply but not hide. `directory:ask-for-reviews` emails each customer once, only for shops that switched reviews on.
+- **Sponsored places** (`directory_features`): off until `DIRECTORY_FEATURE_PRICE` is set. References start with `NBF-`; the Paystack webhook must route those to `DirectoryFeatures::settle()` before any subscription code. These payments are deliberately not in `subscription_payments`, which would affect referral rewards and subscription reports.

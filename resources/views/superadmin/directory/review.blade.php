@@ -5,7 +5,9 @@
 @php
     $status = $l->directory_status;
     $labels = ['none' => 'Not listed', 'pending' => 'Pending', 'approved' => 'Live', 'rejected' => 'Rejected', 'suspended' => 'Suspended'];
-    $events = ['updated' => 'Owner saved the listing', 'removed' => 'Owner removed the listing', 'approved' => 'Approved', 'rejected' => 'Rejected', 'suspended' => 'Suspended', 'auto_suspended' => 'Suspended automatically after reports', 'reinstated' => 'Reinstated'];
+    $events = ['updated' => 'Owner saved the listing', 'removed' => 'Owner removed the listing', 'approved' => 'Approved', 'rejected' => 'Rejected', 'suspended' => 'Suspended', 'auto_suspended' => 'Suspended automatically after reports', 'reinstated' => 'Reinstated',
+        'auto_approved' => 'Owner edited the listing and it stayed live without a review', 'checked' => 'Edit checked'];
+    $paidEvents = ['directory_feature_paid' => 'Sponsored place paid', 'directory_feature_granted' => 'Sponsored place given', 'directory_feature_ended' => 'Sponsored place ended', 'directory_feature_mismatch' => 'Sponsored place paid with the wrong amount'];
 @endphp
 <div class="space-y-6">
     <a href="{{ route('superadmin.directory.index', ['tab' => $status]) }}" class="text-sm text-indigo-600 underline">Back to the queue</a>
@@ -46,6 +48,26 @@
             @endif
         </div>
     </div>
+
+    @if($l->directoryLive())
+    <div class="bg-white rounded-lg border border-gray-200 p-5 flex flex-wrap items-end justify-between gap-4 text-sm">
+        <div>
+            <h2 class="font-semibold text-gray-900">Sponsored place</h2>
+            <p class="text-gray-600">{{ $sponsored ? 'Until ' . \Illuminate\Support\Carbon::parse($sponsored)->format('j F Y') : 'None' }}</p>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+            <form method="POST" action="{{ route('superadmin.directory.feature', $l->id) }}" class="flex items-end gap-2">@csrf
+                <label class="text-gray-700">Days <input type="number" name="days" value="30" min="1" max="365" required class="block w-24 rounded-lg border border-gray-300 p-2"></label>
+                <button class="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">Give free of charge</button>
+            </form>
+            @if($sponsored)
+            <form method="POST" action="{{ route('superadmin.directory.feature.end', $l->id) }}">@csrf @method('DELETE')
+                <button class="px-3 py-2 text-red-700 underline">End now</button>
+            </form>
+            @endif
+        </div>
+    </div>
+    @endif
 
     @if($missing)
     <div class="rounded-lg bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-900">
@@ -117,7 +139,7 @@
         <h2 class="font-semibold text-gray-900 mb-2">History</h2>
         <ul class="text-sm space-y-1.5">
             @forelse($history as $h)
-            <li>{{ $h->created_at->format('j M Y, H:i') }}: {{ $events[\Illuminate\Support\Str::after($h->event, 'directory_listing_')] ?? $h->event }}@if($h->user) by {{ $h->user->name }}@endif @if(! empty($h->new_values['note'])). Reason: {{ $h->new_values['note'] }}@endif</li>
+            <li>{{ $h->created_at->format('j M Y, H:i') }}: {{ $events[\Illuminate\Support\Str::after($h->event, 'directory_listing_')] ?? $paidEvents[$h->event] ?? $h->event }}@if($h->user) by {{ $h->user->name }}@endif @if(! empty($h->new_values['note'])). Reason: {{ $h->new_values['note'] }}@endif</li>
             @empty
             <li class="text-gray-500">Nothing recorded yet.</li>
             @endforelse

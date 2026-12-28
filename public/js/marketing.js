@@ -87,6 +87,18 @@
         })();
     });
 
+    // Tell the shop's daily total that someone went to it. Sends the shop's number and nothing else.
+    function countHit(e) {
+        var a = e.target.closest && e.target.closest('a[data-hit]'), box = a && a.closest('[data-shop]');
+        if (!box || !navigator.sendBeacon || (e.type === 'auxclick' && e.button !== 1)) return;
+        var data = new FormData();
+        data.append('shop', box.dataset.shop);
+        data.append('kind', a.dataset.hit);
+        navigator.sendBeacon('/directory/hit', data);
+    }
+    document.addEventListener('click', countHit);
+    document.addEventListener('auxclick', countHit);
+
     // Quick look: the link's own page, shown over the results. The Back button closes it.
     (function () {
         var box = null, body, opening = false;

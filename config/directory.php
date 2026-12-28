@@ -48,6 +48,29 @@ return [
     // "20+ orders completed" appears from the first step, if the owner allows it.
     'order_steps' => [20, 50, 100, 250, 500, 1000, 5000],
 
+    // An edit to a live listing stays live without a review when the shop meets all of these. A shop's
+    // first listing, a new name and a new category always wait for a person.
+    'auto_approve' => [
+        'enabled'    => true,
+        'min_days'   => 30,  // listed at least this long
+        'min_orders' => 5,   // completed online orders
+        'clean_days' => 90,  // no rejection, suspension or upheld report in this time
+    ],
+
+    'reviews' => [
+        'min_for_rating' => 3,   // an average of one or two says little
+        'ask_after_days' => 3,   // after the sale is confirmed
+        'open_days'      => 180, // how long after the order a customer may review it
+    ],
+
+    // Sponsored places. Not on sale until a price (in naira, for the whole period) is set.
+    'feature' => [
+        'price'      => (float) env('DIRECTORY_FEATURE_PRICE', 0),
+        'days'       => 30,
+        'per_page'   => 2,   // most shown on one page of results
+        'max_active' => 10,  // most sold at the same time
+    ],
+
     // Most shops one device can keep in its saved list (they are looked up together).
     'saved_max' => 60,
 

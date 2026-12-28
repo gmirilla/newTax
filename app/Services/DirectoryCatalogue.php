@@ -83,7 +83,7 @@ class DirectoryCatalogue
      */
     public function search(EloquentBuilder $shops, array $patterns, ?string $type, string $sort): LengthAwarePaginator
     {
-        $shops = $shops->toBase()->reorder()->select('storefronts.tenant_id', 'storefronts.directory_name', 'storefronts.directory_city', 'storefronts.directory_state');
+        $shops = $shops->toBase()->reorder()->select('storefronts.tenant_id', 'storefronts.directory_name', 'storefronts.directory_city', 'storefronts.directory_state', 'storefronts.directory_rank');
         $query = $this->from($type)->joinSub($shops, 's', 's.tenant_id', '=', 'it.tenant_id')->select('it.*');
 
         // Each word may match the item, its shop or the place, so "cake yaba" works.
@@ -100,11 +100,15 @@ class DirectoryCatalogue
         } elseif ($sort === 'newest') {
             $query->orderByDesc('it.listed_at');
         } else {
-            if ($patterns) {
-                [$match, $bindings] = $this->nameMatch($patterns);
+            [$match, $bindings] = $patterns ? $this->nameMatch($patterns) : [null, []];
+            $today = [now()->toDateString()];
+            $turn  = $this->rotation('it.type, it.id');
+            if ($match) {
                 $query->orderByRaw("$match desc", $bindings);
             }
-            $query->orderByRaw($this->rotation('it.type, it.id'), [now()->toDateString()]);
+            // One item from each shop, then a second from each, so a big shop cannot fill the page.
+            $query->orderByRaw('row_number() over (partition by it.tenant_id' . ($match ? ", $match" : '') . " order by $turn)", [...$bindings, ...$today])
+                ->orderByDesc('s.directory_rank')->orderByRaw($turn, $today);
         }
 
         return $query->orderBy('it.type')->orderBy('it.id')

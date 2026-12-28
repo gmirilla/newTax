@@ -30,7 +30,9 @@ class StorefrontOrder extends Model
         'status', 'channel', 'notes', 'rejection_reason', 'sales_order_id',
     ];
 
+
     protected $casts = [
+        'review_asked_at' => 'datetime',
         'subtotal'     => 'decimal:2',
         'vat_amount'   => 'decimal:2',
         'total_amount' => 'decimal:2',

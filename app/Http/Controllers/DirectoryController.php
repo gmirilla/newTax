@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DirectoryReviews;
 use App\Services\DirectoryService;
+use App\Services\DirectoryStats;
 use App\Support\DirectoryFilters;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /** Public Shop Directory. Only whitelisted card arrays reach the view. */
 class DirectoryController extends Controller
 {
-    public function __construct(private readonly DirectoryService $directory) {}
+    public function __construct(private readonly DirectoryService $directory, private readonly DirectoryStats $stats) {}
 
     public function index(Request $request): View
     {
@@ -75,7 +78,34 @@ class DirectoryController extends Controller
         $shop = $this->directory->find($storefront);
         abort_if($shop === null, 404);
 
+        $this->stats->count($request, [$shop->id], 'looks');
+
         return view($request->boolean('panel') ? 'directory._look' : 'directory.show', ['s' => $this->directory->look($shop)]);
+    }
+
+    /** A visitor followed a link to the shop or its WhatsApp. Sent by marketing.js; only adds to a daily total. */
+    public function hit(Request $request): Response
+    {
+        $data = $request->validate(['shop' => 'required|integer|between:1,9999999999', 'kind' => 'required|in:visits,whatsapp']);
+        if ($this->directory->find((int) $data['shop'])) {
+            $this->stats->count($request, [$data['shop']], $data['kind']);
+        }
+
+        return response()->noContent();
+    }
+
+    public function reviews(int $storefront): View
+    {
+        $shop = $this->directory->find($storefront);
+        abort_if($shop === null || ! $shop->directory_show_reviews, 404);
+        $page = $this->directory->publishedReviews($shop)->paginate(10);
+
+        return view('directory.reviews', [
+            's'       => $this->directory->card($shop),
+            'rating'  => app(DirectoryReviews::class)->labels(collect([$shop]))->first(),
+            'page'    => $page,
+            'reviews' => $page->getCollection()->map(fn ($r) => DirectoryReviews::card($r, $shop->directory_name)),
+        ]);
     }
 
     /** Shops saved on the visitor's device. The list lives in their browser; we only look the ids up. */
@@ -120,9 +150,16 @@ class DirectoryController extends Controller
         $mixed     = $view === 'shops' && ! $landing && ! $showing->any() && $listings->currentPage() === 1
             && $total['items'] > 0 && $liveShops < (int) config('directory.mixed_below');
 
+        // Sponsored shops only top the normal first page, and are not repeated below it.
+        $sponsored = $shops && $sort === 'best' && $listings->currentPage() === 1 ? $this->directory->sponsored($filters) : collect();
+        $organic   = $shops ? $shops->getCollection()->whereNotIn('id', $sponsored->pluck('id')) : collect();
+        $this->stats->count(request(), $shops ? $sponsored->concat($organic)->pluck('id')->all()
+            : $this->directory->storefrontIds($items->getCollection()->pluck('tenant_id')->unique()->all()), 'views');
+
         return view('directory.index', [
             'listings'  => $listings,
-            'cards'     => $shops ? $this->directory->cards($shops->getCollection(), $filters['q'], $filters['delivers']) : collect(),
+            'cards'     => $this->directory->cards($organic->values(), $filters['q'], $filters['delivers']),
+            'sponsored' => $this->directory->cards($sponsored, $filters['q'], $filters['delivers']),
             'itemCards' => $view === 'items' ? $this->directory->itemCards($items->getCollection())
                 : ($mixed ? $this->directory->itemCards($items->getCollection()->take(8)) : collect()),
             'total'     => $total,

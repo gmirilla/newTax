@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Storefront;
+use App\Services\DirectoryApproval;
 use App\Services\DirectoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class DirectoryListingController extends Controller
             'directory_show_address'  => 'boolean',
             'directory_show_items'    => 'boolean',
             'directory_show_orders'   => 'boolean',
+            'directory_show_reviews'  => 'boolean',
             'accept_terms'            => 'boolean',
         ]);
 
@@ -61,8 +63,10 @@ class DirectoryListingController extends Controller
             $fields['directory_items_from'] = $fields['directory_show_items'] ? now() : null;
         }
 
-        if ($request->has('directory_show_orders')) {
-            $fields['directory_show_orders'] = $request->boolean('directory_show_orders');
+        foreach (['directory_show_orders', 'directory_show_reviews'] as $field) {
+            if ($request->has($field)) {
+                $fields[$field] = $request->boolean($field);
+            }
         }
 
         $changedMaterial = collect(self::MATERIAL)
@@ -111,6 +115,10 @@ class DirectoryListingController extends Controller
             $status = Storefront::DIR_PENDING;
             $storefront->directory_submitted_at = now();
             $note = 'Your shop was submitted for review. It appears in the directory once approved.';
+        } elseif ($status === Storefront::DIR_APPROVED && $changedMaterial && app(DirectoryApproval::class)->canSkipReview($storefront)) {
+            $storefront->directory_auto_approved_at = now();
+            $auto = true;
+            $note = 'Your changes are live.';
         } elseif ($status === Storefront::DIR_APPROVED && $changedMaterial) {
             $status = Storefront::DIR_PENDING;
             $storefront->directory_submitted_at = now();
@@ -122,7 +130,7 @@ class DirectoryListingController extends Controller
         $storefront->directory_terms_accepted_at ??= now();
         $storefront->save();
 
-        $this->audit($storefront, $before, 'directory_listing_updated');
+        $this->audit($storefront, $before, isset($auto) ? 'directory_listing_auto_approved' : 'directory_listing_updated');
 
         return back()->with('success', $note ?? 'Directory listing updated.');
     }

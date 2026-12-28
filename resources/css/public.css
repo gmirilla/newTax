@@ -199,6 +199,12 @@
     .dir-saved-link { margin-left: auto; padding-block: .75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
     .dir-saved-link[hidden] { display: none; }
 
+    .dir-paid { align-self: flex-start; margin-bottom: .75rem; padding: .2rem .6rem; border-radius: 4px; background: var(--canary); color: var(--ink); font-size: .9rem; font-weight: 650; }
+    .dir-review { padding-block: 1rem; border-top: 1px solid var(--line); }
+    .dir-review strong { color: var(--ink); }
+    .dir-review-body { margin-top: .35rem; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+    .dir-reply { margin-top: .75rem; padding: .75rem 1rem; border-radius: 6px; background: var(--mist); }
+
     /* Quick look: a panel on larger screens, a bottom sheet on phones. */
     .dir-dialog { width: min(42rem, calc(100vw - 2rem)); max-height: 88vh; margin: auto; padding: 0; overflow-y: auto; border-radius: 10px; background: #fff; color: var(--body); overscroll-behavior: contain; }
     .dir-dialog::backdrop { background: rgb(6 30 20 / .6); }

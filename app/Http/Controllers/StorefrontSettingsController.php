@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Storefront;
+use App\Services\DirectoryApproval;
 use App\Services\ThumbnailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +56,10 @@ class StorefrontSettingsController extends Controller
         $reReview = $existing && $existing->directory_status === Storefront::DIR_APPROVED
             && trim((string) $existing->description) !== trim((string) ($validated['description'] ?? ''));
 
+        // A shop with a clean record keeps its listing live; a moderator can still check it afterwards.
+        $auto = $reReview && app(DirectoryApproval::class)->canSkipReview((clone $existing)->fill(['description' => $validated['description'] ?? null]));
+        $reReview = $reReview && ! $auto;
+
         Storefront::withoutGlobalScope('tenant')->updateOrCreate(
             ['tenant_id' => $tenant->id],
             [
@@ -66,7 +72,12 @@ class StorefrontSettingsController extends Controller
                 'pickup_address'   => $request->boolean('pickup_enabled') ? ($validated['pickup_address'] ?? null) : null,
                 'delivery_states'  => $validated['delivery_states'] ?? [],
             ] + ($reReview ? ['directory_status' => Storefront::DIR_PENDING, 'directory_submitted_at' => now()] : [])
+              + ($auto ? ['directory_auto_approved_at' => now()] : [])
         );
+
+        if ($auto) {
+            AuditLog::record('directory_listing_auto_approved', $existing, ['description' => $existing->description], ['description' => $validated['description'] ?? null], 'directory');
+        }
 
         return back()->with('success', $reReview
             ? 'Storefront settings updated. Your directory listing is back in review because the description changed.'

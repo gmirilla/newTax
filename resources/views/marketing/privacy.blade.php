@@ -25,6 +25,7 @@
             <li><strong>Financial records you enter:</strong> invoices, quotes, expenses, customers, vendors, bank/transaction records, and — if you use payroll — employee names, salaries, and statutory deduction details. This data belongs to you; we process it to operate the service you've subscribed to.</li>
             <li><strong>Storefront customer data:</strong> if you enable the public storefront feature, your shoppers' name, phone number, email, and delivery address are collected to process their orders.</li>
             <li><strong>Technical data:</strong> IP address, browser/device information, and session cookies needed to keep you securely logged in (see Cookies, below).</li>
+            <li><strong>Shop Directory:</strong> we keep daily totals of how often each listing is shown and opened, with nothing that identifies a visitor. Shops you save stay in your own browser. If you review an order, we publish your first name, last initial, rating and comment; you can remove the review from your order page at any time.</li>
             <li><strong>Communications:</strong> anything you send us via the contact form or support channels.</li>
         </ul>
 

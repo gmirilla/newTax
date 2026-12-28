@@ -14,7 +14,7 @@ class Storefront extends Model
         'directory_keywords', 'directory_city', 'directory_state', 'directory_show_whatsapp', 'directory_show_phone',
         'directory_show_address', 'directory_review_note', 'directory_submitted_at', 'directory_approved_at',
         'directory_terms_accepted_at', 'directory_reviewed_by', 'directory_show_items', 'directory_items_from', 'banner_thumb',
-        'directory_listed_since', 'directory_show_orders',
+        'directory_listed_since', 'directory_show_orders', 'directory_show_reviews', 'directory_auto_approved_at', 'directory_rank',
     ];
 
     protected $casts = [
@@ -30,6 +30,8 @@ class Storefront extends Model
         'directory_show_items'    => 'boolean',
         'directory_items_from'    => 'datetime',
         'directory_show_orders'   => 'boolean',
+        'directory_show_reviews'  => 'boolean',
+        'directory_auto_approved_at' => 'datetime',
         'directory_listed_since'  => 'datetime',
         'directory_submitted_at'  => 'datetime',
         'directory_approved_at'   => 'datetime',

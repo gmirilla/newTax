@@ -137,6 +137,13 @@ class PaystackWebhookController extends Controller
      */
     private function handleChargeSuccess(array $data): void
     {
+        // A sponsored directory place is not a subscription and must never extend one.
+        $features = app(\App\Services\DirectoryFeatures::class);
+        if ($features->owns($data['reference'] ?? null)) {
+            $features->settle($data);
+            return;
+        }
+
         $tenant = $this->resolveTenant($data);
         if (!$tenant) return;
 
