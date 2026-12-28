@@ -19,6 +19,10 @@
         </div>
     </div>
 
+    @if($tables === [])
+    <div class="bg-red-50 border border-red-300 rounded-lg p-4 text-sm text-red-700">No database tables were found, so an export cannot be made. Use Backups until this is fixed.</div>
+    @endif
+
     {{-- Summary cards --}}
     <div class="grid grid-cols-3 gap-4">
         <div class="bg-white rounded-lg shadow p-4">
@@ -93,7 +97,7 @@
             <div class="bg-gray-50 border border-gray-200 rounded-lg p-5">
                 <h3 class="text-sm font-semibold text-gray-700 mb-3">Migration Instructions</h3>
                 <ol class="text-xs text-gray-600 space-y-2 list-decimal list-inside">
-                    <li>Set up your new server and configure <code class="bg-white px-1 rounded border">.env</code></li>
+                    <li>Set up your new server and configure <code class="bg-white px-1 rounded border">.env</code>. Use the same <code class="bg-white px-1 rounded border">APP_KEY</code> as this server, or saved payment and NRS keys cannot be read</li>
                     <li>Run <code class="bg-white px-1 rounded border">php artisan migrate</code> on the new server</li>
                     <li>Copy the downloaded ZIP to the new server</li>
                     <li>Dry-run first:

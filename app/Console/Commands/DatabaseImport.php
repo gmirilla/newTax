@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\DatabaseExportService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -64,6 +65,21 @@ class DatabaseImport extends Command
         $rowCounts = $metadata['row_counts'];
         $totalRows = array_sum($rowCounts);
 
+        // Exports made on MariaDB before 28 December 2026 held uploaded files but no records.
+        if ($tables === []) {
+            $this->error('This export holds no database records. Make a new export and use that instead.');
+            $zip->close();
+            return self::FAILURE;
+        }
+
+        foreach ($tables as $table) {
+            if ($zip->locateName("tables/{$table}.json") === false) {
+                $this->error("Invalid export file: the data for {$table} is missing.");
+                $zip->close();
+                return self::FAILURE;
+            }
+        }
+
         // ── Report ────────────────────────────────────────────────────────────
         $this->info("Export details:");
         $this->table(
@@ -88,7 +104,7 @@ class DatabaseImport extends Command
         // ── Confirm ───────────────────────────────────────────────────────────
         if (!$this->option('force')) {
             $this->newLine();
-            $this->warn('This will TRUNCATE all tables and replace all data on this database.');
+            $this->warn('This will EMPTY all tables and replace all data on this database.');
             if (!$this->confirm('Continue?')) {
                 $this->line('Aborted.');
                 $zip->close();
@@ -100,56 +116,87 @@ class DatabaseImport extends Command
         $this->newLine();
         $this->info('Importing tables…');
 
-        // Disable FK constraint triggers for the session so tables can be
-        // truncated and re-inserted in any order without FK violations.
-        DB::statement('SET session_replication_role = replica');
+        // Rows go in alphabetical table order, so foreign keys cannot be checked row by row.
+        // MariaDB: switched off for this connection. PostgreSQL: checked together at the end.
+        $pgsql = DB::getDriverName() === 'pgsql';
 
         try {
-            DB::transaction(function () use ($zip, $tables, $rowCounts) {
+            if (! $pgsql) {
+                DB::statement('SET FOREIGN_KEY_CHECKS = 0');
+            }
+
+            DB::transaction(function () use ($zip, $tables, $rowCounts, $pgsql) {
+                $foreignKeys = $pgsql ? $this->postgresForeignKeys() : [];
+                foreach ($foreignKeys as $fk) {
+                    DB::statement("ALTER TABLE {$fk->tbl} ALTER CONSTRAINT {$fk->name} DEFERRABLE");
+                }
+
+                $present = [];
                 foreach ($tables as $table) {
-                    // Skip tables that don't exist on the target schema yet
-                    if (!Schema::hasTable($table)) {
+                    if (Schema::hasTable($table)) {
+                        $present[] = $table;
+                    } else {
                         $this->warn("  Skipped (table not found): {$table}");
-                        continue;
                     }
+                }
 
-                    DB::table($table)->truncate();
-
-                    $json = $zip->getFromName("tables/{$table}.json");
-
-                    if ($json === false || $json === '[]' || $json === '') {
-                        $this->line("  — {$table} (empty)");
-                        continue;
+                // Empty everything before loading anything: PostgreSQL's CASCADE would also
+                // empty tables already loaded, and MariaDB cannot roll a TRUNCATE back.
+                if ($pgsql) {
+                    $list = implode(', ', array_map(fn ($t) => DB::getQueryGrammar()->wrapTable($t), $present));
+                    DB::statement("TRUNCATE {$list} CASCADE");
+                    DB::statement('SET CONSTRAINTS ALL DEFERRED');
+                } else {
+                    foreach ($present as $table) {
+                        DB::table($table)->delete();
                     }
+                }
 
-                    $rows = json_decode($json, true);
+                foreach ($present as $table) {
+                    $rows    = json_decode($zip->getFromName("tables/{$table}.json"), true, 512, JSON_THROW_ON_ERROR);
+                    $columns = array_flip(DatabaseExportService::storedColumns($table));
+                    $all     = array_flip(Schema::getColumnListing($table));
 
-                    if (empty($rows)) {
-                        $this->line("  — {$table} (empty)");
-                        continue;
-                    }
-
-                    // Insert in chunks to keep memory usage bounded
                     foreach (array_chunk($rows, 500) as $chunk) {
-                        DB::table($table)->insert($chunk);
+                        // Leave out generated columns. A column this database lacks still causes an error.
+                        DB::table($table)->insert(array_map(
+                            fn ($row) => array_filter($row, fn ($c) => isset($columns[$c]) || ! isset($all[$c]), ARRAY_FILTER_USE_KEY),
+                            $chunk
+                        ));
                     }
 
-                    $this->line("  ✓ {$table} (" . number_format(count($rows)) . ' rows)');
+                    $loaded = DB::table($table)->count();
+                    if ($loaded !== (int) ($rowCounts[$table] ?? $loaded)) {
+                        throw new \RuntimeException("{$table} has {$loaded} rows, expected {$rowCounts[$table]}.");
+                    }
+
+                    $this->line($loaded ? "  ✓ {$table} (" . number_format($loaded) . ' rows)' : "  — {$table} (empty)");
+                }
+
+                if ($pgsql) {
+                    DB::statement('SET CONSTRAINTS ALL IMMEDIATE'); // checks every link now
+                    foreach ($foreignKeys as $fk) {
+                        DB::statement("ALTER TABLE {$fk->tbl} ALTER CONSTRAINT {$fk->name} NOT DEFERRABLE");
+                    }
                 }
             });
         } catch (\Throwable $e) {
-            DB::statement('SET session_replication_role = DEFAULT');
-            $this->error('Import failed: ' . $e->getMessage());
+            $this->error('Import failed, nothing was changed: ' . $e->getMessage());
             $zip->close();
+
             return self::FAILURE;
+        } finally {
+            if (! $pgsql) {
+                DB::statement('SET FOREIGN_KEY_CHECKS = 1');
+            }
         }
 
-        DB::statement('SET session_replication_role = DEFAULT');
-
-        // ── Fix sequences ─────────────────────────────────────────────────────
-        $this->newLine();
-        $this->info('Resetting PostgreSQL sequences…');
-        $this->resetSequences($tables);
+        // MariaDB moves its own counters forward when rows are inserted.
+        if ($pgsql) {
+            $this->newLine();
+            $this->info('Resetting PostgreSQL sequences…');
+            $this->resetSequences($tables);
+        }
 
         // ── Extract files ─────────────────────────────────────────────────────
         if (!$this->option('skip-files')) {
@@ -164,6 +211,17 @@ class DatabaseImport extends Command
         $this->info('Import complete.');
 
         return self::SUCCESS;
+    }
+
+    /** Foreign keys that are normally checked at once, with names quoted for use in SQL. */
+    private function postgresForeignKeys(): array
+    {
+        return DB::select("
+            SELECT CAST(conrelid AS regclass) AS tbl, quote_ident(conname) AS name
+            FROM pg_constraint
+            WHERE contype = 'f' AND NOT condeferrable
+              AND connamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema())
+        ");
     }
 
     private function resetSequences(array $tables): void
