@@ -35,10 +35,13 @@ class DatabaseExportController extends Controller
         $filename = 'naijabooks-export-' . now()->format('Y-m-d-His') . '.zip';
         $zipPath  = $this->service->getExportDirectory() . DIRECTORY_SEPARATOR . $filename;
 
-        // With QUEUE_CONNECTION=sync this runs immediately in the same request.
-        // When queues go async, the zip will be written in a background worker
-        // and this request will need to poll for completion (future work).
-        ExportDatabaseJob::dispatch($zipPath);
+        // Always in this request, whatever the queue driver: the file is sent back in the response.
+        try {
+            ExportDatabaseJob::dispatchSync($zipPath);
+        } catch (\Throwable $e) {
+            report($e);
+            @unlink($zipPath);
+        }
 
         if (!file_exists($zipPath)) {
             return redirect()->route('superadmin.database.export')

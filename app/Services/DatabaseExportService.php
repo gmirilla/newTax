@@ -31,22 +31,12 @@ class DatabaseExportService
     /** Return every non-excluded table name in the database, alphabetically. */
     public function getExportableTables(): array
     {
-        $driver = DB::connection()->getDriverName();
-
-        if ($driver === 'sqlite') {
-            $rows = DB::select("SELECT name AS table_name FROM sqlite_master WHERE type = 'table' ORDER BY name");
-        } else {
-            $rows = DB::select("
-                SELECT table_name
-                FROM information_schema.tables
-                WHERE table_schema = 'public'
-                  AND table_type   = 'BASE TABLE'
-                ORDER BY table_name
-            ");
-        }
+        // Only the connected schema: 'public' on PostgreSQL, the database itself on MariaDB.
+        $tables = Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false);
+        sort($tables);
 
         return array_values(array_filter(
-            array_column($rows, 'table_name'),
+            $tables,
             fn($t) => !in_array($t, self::EXCLUDED_TABLES, true)
         ));
     }
@@ -98,6 +88,10 @@ class DatabaseExportService
     {
         $tables    = $this->getExportableTables();
         $rowCounts = $this->getTableRowCounts($tables);
+
+        if ($tables === []) {
+            throw new \RuntimeException('Export stopped: no database tables were found.');
+        }
 
         $zip = new ZipArchive();
 
@@ -174,22 +168,30 @@ class DatabaseExportService
 
     private function exportTable(string $table): string
     {
-        $rows  = [];
-        $hasId = Schema::hasColumn($table, 'id');
+        $rows    = [];
+        $columns = self::storedColumns($table);
+        $hasId   = in_array('id', $columns, true);
 
         if ($hasId) {
             // chunk() requires an orderBy; use id for large tables to keep memory bounded.
-            DB::table($table)->orderBy('id')->chunk(self::CHUNK_SIZE, function ($chunk) use (&$rows) {
+            DB::table($table)->select($columns)->orderBy('id')->chunk(self::CHUNK_SIZE, function ($chunk) use (&$rows) {
                 foreach ($chunk as $row) {
                     $rows[] = (array) $row;
                 }
             });
         } else {
             // Pivot / lookup tables without a serial id are typically small — load directly.
-            $rows = array_map(fn($r) => (array) $r, DB::table($table)->get()->all());
+            $rows = array_map(fn($r) => (array) $r, DB::table($table)->select($columns)->get()->all());
         }
 
-        return json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Without the exception, one unreadable value would silently export the table as empty.
+        return json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    }
+
+    /** Column names that hold data. The database works out generated columns itself and refuses inserts into them. */
+    public static function storedColumns(string $table): array
+    {
+        return array_column(array_filter(Schema::getColumns($table), fn ($c) => $c['generation'] === null), 'name');
     }
 
     private function addStorageFilesToZip(ZipArchive $zip): array
